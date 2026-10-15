@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Runtime Graph Adaptation for Resilient Multi-Agent System Planning</title>
+    
+    <!-- Google Fonts: Editorial Serif + Modern Clean Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX for crisp LaTeX Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            /* Editorial Palette: Warm Obsidian, Aged Bone, Terracotta, Antique Brass & Sage */
+            --bg-color: #0b0d10;
+            --surface-card: #13161c;
+            --surface-elevated: #1a1e26;
+            --border-hairline: rgba(244, 239, 230, 0.08);
+            --border-subtle: rgba(244, 239, 230, 0.15);
+            
+            --text-lead: #f7f4ed;
+            --text-body: #d2cbbe;
+            --text-muted: #8e877c;
+            
+            --editorial-terracotta: #dc6547;
+            --editorial-brass: #d9a85d;
+            --editorial-sage: #66ab82;
+            --editorial-slate: #829fc4;
+            --editorial-crimson: #d15252;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Custom Sleek Editorial Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(217, 168, 93, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(217, 168, 93, 0.6);
+        }
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(217, 168, 93, 0.3) transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-body);
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 40px;
+            background: rgba(19, 22, 28, 0.9);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-hairline);
+            height: 52px;
+            flex-shrink: 0;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.15rem;
+            color: var(--text-lead);
+            letter-spacing: 0.02em;
+        }
+
+        .header-brand .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--editorial-brass);
+            display: inline-block;
+        }
+
+        .header-brand span.subtitle-tag {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .counter-badge {
+            font-variant-numeric: tabular-nums;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--editorial-brass);
+            font-size: 0.85rem;
+            padding: 3px 9px;
+            background: rgba(217, 168, 93, 0.1);
+            border: 1px solid rgba(217, 168, 93, 0.22);
+            border-radius: 4px;
+        }
+
+        button.btn {
+            background: var(--surface-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-lead);
+            padding: 5px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        button.btn:hover {
+            background: var(--surface-elevated);
+            border-color: var(--editorial-brass);
+            color: var(--editorial-brass);
+        }
+
+        .progress-bar-container {
+            height: 2px;
+            background: var(--border-hairline);
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--editorial-terracotta), var(--editorial-brass));
+            width: 9%;
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slide-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px 40px;
+            overflow: hidden;
+        }
+
+        .slide {
+            display: none;
+            width: 100%;
+            max-width: 1240px;
+            height: 100%;
+            max-height: calc(100vh - 105px);
+            background: var(--surface-card);
+            border: 1px solid var(--border-hairline);
+            border-radius: 14px;
+            padding: 32px 42px;
+            overflow-y: auto;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+            animation: slideIn 0.2s ease-out;
+            flex-direction: column;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Editorial Typography */
+        h1.hero-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(2.2rem, 3.8vw, 3.1rem);
+            font-weight: 500;
+            line-height: 1.15;
+            color: var(--text-lead);
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        h2.section-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+            font-weight: 500;
+            color: var(--text-lead);
+            margin-bottom: 4px;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        h2.section-title span.number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 400;
+            color: var(--editorial-brass);
+            background: rgba(217, 168, 93, 0.12);
+            padding: 2px 7px;
+            border-radius: 4px;
+            letter-spacing: 0;
+        }
+
+        p.editorial-subtitle {
+            font-size: clamp(0.95rem, 1.25vw, 1.08rem);
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-style: italic;
+            font-family: 'Newsreader', Georgia, serif;
+            letter-spacing: 0.01em;
+            flex-shrink: 0;
+        }
+
+        /* Layout Grids filling vertical space */
+        .fill-layout {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            flex: 1;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .card {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-hairline);
+            padding: 20px 22px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: flex-start;
+        }
+
+        .card.terracotta { border-left: 3px solid var(--editorial-terracotta); }
+        .card.brass { border-left: 3px solid var(--editorial-brass); }
+        .card.sage { border-left: 3px solid var(--editorial-sage); }
+        .card.slate { border-left: 3px solid var(--editorial-slate); }
+        .card.crimson { border-left: 3px solid var(--editorial-crimson); }
+
+        .card h3 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-lead);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card p, .card li {
+            color: var(--text-body);
+            font-size: 0.92rem;
+            line-height: 1.62;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        li:last-child {
+            margin-bottom: 0;
+        }
+
+        /* Editorial Academic Table */
+        table.editorial-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.88rem;
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            overflow: hidden;
+            flex: 1;
+        }
+
+        table.editorial-table th {
+            background: #0f1217;
+            color: var(--editorial-brass);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 600;
+            font-size: 0.78rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-subtle);
+            text-align: left;
+        }
+
+        table.editorial-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-hairline);
+            color: var(--text-body);
+            line-height: 1.5;
+        }
+
+        table.editorial-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.editorial-table tr.highlight td {
+            background: rgba(217, 168, 93, 0.08);
+            color: var(--text-lead);
+            font-weight: 500;
+        }
+
+        table.editorial-table tr.highlight td strong {
+            color: var(--editorial-brass);
+        }
+
+        .quote-lead {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(1.1rem, 1.4vw, 1.28rem);
+            line-height: 1.6;
+            color: var(--text-lead);
+            border-left: 3px solid var(--editorial-brass);
+            padding: 16px 24px;
+            background: rgba(217, 168, 93, 0.04);
+            border-radius: 0 8px 8px 0;
+            flex-shrink: 0;
+        }
+
+        /* Interactive Native Architecture Diagram */
+        .arch-diagram-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: #0e1116;
+            border: 1px solid var(--border-hairline);
+            border-radius: 12px;
+            padding: 22px 28px;
+            justify-content: space-between;
+        }
+
+        .arch-pipeline-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            position: relative;
+        }
+
+        .arch-node {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 12px 18px;
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: all 0.2s ease;
+        }
+
+        .arch-node .node-role {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--editorial-brass);
+            text-transform: uppercase;
+        }
+
+        .arch-node .node-name {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.15rem;
+            color: var(--text-lead);
+            font-weight: 600;
+        }
+
+        .arch-node .node-engine {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .arch-node.fault {
+            border-color: var(--editorial-crimson);
+            background: rgba(209, 82, 82, 0.12);
+        }
+
+        .arch-node.fault .node-role {
+            color: var(--editorial-crimson);
+        }
+
+        .arch-node.recovered {
+            border-color: var(--editorial-sage);
+            background: rgba(102, 171, 130, 0.12);
+        }
+
+        .arch-node.recovered .node-role {
+            color: var(--editorial-sage);
+        }
+
+        .arch-arrow {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .arch-telemetry-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+            padding: 12px 16px;
+            background: rgba(217, 168, 93, 0.05);
+            border: 1px dashed rgba(217, 168, 93, 0.25);
+            border-radius: 8px;
+        }
+
+        .telemetry-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .telemetry-item .badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            background: rgba(217, 168, 93, 0.15);
+            color: var(--editorial-brass);
+            padding: 3px 7px;
+            border-radius: 4px;
+        }
+
+        .telemetry-item span.text {
+            font-size: 0.82rem;
+            color: var(--text-body);
+        }
+
+        .footer {
+            height: 38px;
+            padding: 0 40px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-hairline);
+            background: rgba(11, 13, 16, 0.95);
+            flex-shrink: 0;
+        }
+
+        .key-hint {
+            display: inline-block;
+            background: rgba(244, 239, 230, 0.08);
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-lead);
+        }
+
+        .code-block {
+            background: #0d1014;
+            border: 1px solid var(--border-hairline);
+            border-radius: 8px;
+            padding: 14px 18px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            color: var(--editorial-brass);
+            line-height: 1.6;
+            overflow-x: auto;
+        }
+
+        /* KaTeX formula fine-tuning */
+        .katex {
+            font-size: 1.05em !important;
+            color: var(--text-lead);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-brand">
+            <span>RAGA</span>
+            <span class="dot"></span>
+            <span class="subtitle-tag">Autonomous Multi-Agent Planning Research</span>
+        </div>
+        <div class="nav-controls">
+            <span>Slide <span class="counter-badge" id="current-slide">1</span> of <span class="counter-badge" id="total-slides">11</span></span>
+            <button class="btn" onclick="prevSlide()">&#8592; Prev</button>
+            <button class="btn" onclick="nextSlide()">Next &#8594;</button>
+        </div>
+    </header>
+
+    <div class="progress-bar-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <main class="slide-container">
+
+        <!-- SLIDE 1: Title (Balanced, Metadata Row Removed, Space Filled Generously) -->
+        <div class="slide active">
+            <p style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--editorial-brass); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
+                Advanced Agentic Planning &bull; Research Colloquium
+            </p>
+            <h1 class="hero-title">
+                Runtime Graph Adaptation for Resilient Multi-Agent System Planning
+            </h1>
+            <p class="editorial-subtitle" style="font-size: 1.25rem; color: var(--editorial-terracotta); margin-bottom: 24px;">
+                RAGA: Autonomous Anomaly Detection, In-Flight Topology Surgery & Safety Invariants
+            </p>
+            
+            <div class="grid-3" style="margin-top: 10px;">
+                <div class="card slate">
+                    <h3>The Fragility Bottleneck</h3>
+                    <p>Modern LLM agent architectures coordinate over static, pre-configured execution graphs. A single tool crash, timeout, or semantic drift triggers cascading pipeline failure.</p>
+                </div>
+                <div class="card brass">
+                    <h3>The RAGA Framework</h3>
+                    <p>Formulates the multi-agent system as a mutable graph $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$. Lightweight telemetry probes trigger 5 atomic graph surgery operations in real time.</p>
+                </div>
+                <div class="card sage">
+                    <h3>Formal Recovery Guarantees</h3>
+                    <p>Maintains invariant safety with cycle-prevention and snapshot checkpoints, ensuring bounded recovery time without expensive global restarts or token blowup.</p>
+                </div>
+            </div>
+
+            <div class="quote-lead" style="margin-top: 20px;">
+                "Transforming multi-agent collaboration from brittle static pipelines into self-healing, fault-tolerant computational topologies."
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Motivation (No Bottom Void, Balanced Heights & Contrast) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">01</span> The Fragility of Static Agent Graphs</h2>
+            <p class="editorial-subtitle">Why current multi-agent systems fail under long-horizon execution uncertainty.</p>
+
+            <div class="fill-layout">
+                <div class="grid-3">
+                    <div class="card slate">
+                        <h3>The Coordination Shift</h3>
+                        <p>Modern problem solving uses specialized LLM agents (Planners, Scrapers, Tool Callers, Critics, Synthesizers) collaborating asynchronously over shared state.</p>
+                        <p style="color: var(--text-muted); font-size: 0.84rem; margin-top: auto;">Benefit: High modularity and specialized domain competence.</p>
+                    </div>
+                    <div class="card terracotta">
+                        <h3>The Single Point of Failure</h3>
+                        <p>Frameworks like LangGraph and AutoGen freeze collaboration graphs at design time. If node $v_i$ fails, all downstream successors $\{v_j \in \text{succ}(v_i)\}$ crash or starve.</p>
+                        <p style="color: var(--editorial-terracotta); font-size: 0.84rem; margin-top: auto;">Reality: 1 flaky API call destroys an entire 15-minute plan.</p>
+                    </div>
+                    <div class="card sage">
+                        <h3>The RAGA Paradigm</h3>
+                        <p>Decouple global task planning from rigid node wiring. Enable live graph transformations (substitute, reroute, bypass, fork) directly on the active execution graph.</p>
+                        <p style="color: var(--editorial-sage); font-size: 0.84rem; margin-top: auto;">Goal: Continuous execution continuity without human intervention.</p>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="flex: 0 0 auto;">
+                    <div class="card" style="background: rgba(220, 101, 71, 0.06); border-color: rgba(220, 101, 71, 0.25);">
+                        <h3 style="color: var(--editorial-terracotta); font-size: 1.05rem;">Traditional Static Approach</h3>
+                        <p>Linear failure propagation &bull; All progress lost on exception &bull; Costly re-prompting from scratch &bull; No runtime topology awareness</p>
+                    </div>
+                    <div class="card" style="background: rgba(102, 171, 130, 0.06); border-color: rgba(102, 171, 130, 0.25);">
+                        <h3 style="color: var(--editorial-sage); font-size: 1.05rem;">RAGA Adaptive Approach</h3>
+                        <p>In-flight node substitution &bull; Checkpoint rollback &bull; Fast-path edge rerouting &bull; Guaranteed acyclic execution</p>
+                    </div>
+                </div>
+
+                <div class="quote-lead">
+                    "Like a biological circulatory system redirecting blood flow around an obstruction, an autonomous multi-agent pipeline must adapt its communication graph around failing nodes in real time."
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: Problem Statement & Scope Boundaries -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">02</span> Problem Formulation & Scope Boundaries</h2>
+            <p class="editorial-subtitle">Precise definition of structural rigidity and system boundaries.</p>
+
+            <div class="fill-layout">
+                <div class="quote-lead">
+                    Current multi-agent planning frameworks treat collaboration graphs as immutable design-time artifacts. When an agent node encounters execution faults, <strong>no standardized mechanism exists to dynamically detect anomalies and structurally adapt the execution graph</strong> $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$ with formal guarantees of task completeness and rollback safety.
+                </div>
+
+                <div class="grid-2">
+                    <div class="card sage">
+                        <h3>System Scope (In-Scope)</h3>
+                        <ul>
+                            <li><strong>LLM Agent Topologies:</strong> Text reasoning and tool-calling agent pipelines.</li>
+                            <li><strong>Software Faults:</strong> HTTP 504 timeouts, API rate limits, corrupted JSON schemas.</li>
+                            <li><strong>Semantic Drift:</strong> Hallucinated parameters and plan divergence.</li>
+                            <li><strong>Graph Structures:</strong> Directed acyclic graphs (DAGs) and stateful cyclic graphs.</li>
+                        </ul>
+                    </div>
+                    <div class="card terracotta">
+                        <h3>Boundary Assumptions (Out-of-Scope)</h3>
+                        <ul>
+                            <li><strong>Adversarial Attacks:</strong> Byzantine agent compromises and prompt injections.</li>
+                            <li><strong>Physical Robot Hardware:</strong> Actuator motor burnout and raw sensor shorts.</li>
+                            <li><strong>Offline Model Training:</strong> Training-time parameter tuning or gradient updates.</li>
+                            <li><strong>Network Partitions:</strong> Physical datacenter-level hardware disconnects.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card brass" style="flex: 0 0 auto; padding: 14px 20px;">
+                    <h3 style="font-size: 1rem;">Formal Invariant Requirement</h3>
+                    <p style="font-size: 0.88rem;">Every structural graph edit operation $\mathcal{G}_t \xrightarrow{\text{Op}} \mathcal{G}_{t+1}$ must preserve topological reachability of the terminal goal node while strictly satisfying cycle-free DAG invariants: $\text{is\_acyclic}(\mathcal{G}_{t+1}) = \text{True}$.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Literature Survey & Gap Analysis -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">03</span> Related Work & Critical Research Gap</h2>
+            <p class="editorial-subtitle">Comparative taxonomy across state-of-the-art multi-agent and fault tolerance paradigms.</p>
+
+            <div class="fill-layout">
+                <table class="editorial-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Framework / Research</th>
+                            <th style="width: 35%;">Core Paradigm</th>
+                            <th style="width: 40%;">Critical Limitation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>LangGraph</strong> (LangChain, 2024)</td>
+                            <td>Stateful cyclic graphs with conditional routing</td>
+                            <td>Routing paths are hardcoded at design time; lacks autonomous anomaly-driven graph surgery.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>GPTSwarm</strong> (ICML 2024)</td>
+                            <td>Language agents as optimizable computation graphs</td>
+                            <td>Topology optimization is strictly <em>offline</em>; cannot recover from live runtime exceptions.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ResMAS</strong> (AAAI 2024)</td>
+                            <td>Resilience benchmark of multi-agent topologies</td>
+                            <td>Empirically measures error propagation but lacks an active runtime self-healing engine.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fault-Tolerant MAPF</strong> (AAAI 2023)</td>
+                            <td>Deterministic graph switching for physical robots</td>
+                            <td>Tailored to spatial grid obstacles; inapplicable to LLM schema violations and semantic drift.</td>
+                        </tr>
+                        <tr class="highlight">
+                            <td><strong>RAGA (Proposed)</strong></td>
+                            <td>Telemetry probes + 5 atomic graph edit operations</td>
+                            <td><strong>Unified runtime fault detection, in-flight topology surgery & rollback safety guarantees.</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="grid-3" style="flex: 0 0 auto;">
+                    <div class="card slate">
+                        <h3 style="font-size: 1rem;">Offline vs. Runtime</h3>
+                        <p style="font-size: 0.85rem;">Prior works tune graphs beforehand. RAGA modifies nodes and edges mid-execution.</p>
+                    </div>
+                    <div class="card brass">
+                        <h3 style="font-size: 1rem;">Manual vs. Autonomous</h3>
+                        <p style="font-size: 0.85rem;">LangGraph requires human branching rules. RAGA telemetry detects and heals automatically.</p>
+                    </div>
+                    <div class="card sage">
+                        <h3 style="font-size: 1rem;">Safety Guarantees</h3>
+                        <p style="font-size: 0.85rem;">Bounded replanning delay $O(|V| + |E|)$ with verified checkpoint rollback.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Research Objectives (RO1 - RO5) (Filling Vertical Space) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">04</span> Research Objectives (RO1 &ndash; RO5)</h2>
+            <p class="editorial-subtitle">Systematic roadmap from mathematical formulation to empirical benchmarking.</p>
+
+            <div class="fill-layout">
+                <div class="card slate">
+                    <h3>RO1 &bull; Formal Adaptive Graph Model</h3>
+                    <p>Formulate $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$ capturing agent roles, dynamic edges, prompts, and shared execution states with cycle-detection invariants.</p>
+                </div>
+                <div class="card brass">
+                    <h3>RO2 &bull; Real-time Telemetry Probe Layer</h3>
+                    <p>Design probe function $\Phi(v_i)$ evaluating schema conformity, normalized latency, and tool execution success in real time without human intervention.</p>
+                </div>
+                <div class="card terracotta">
+                    <h3>RO3 &bull; Atomic Graph Edit Operations</h3>
+                    <p>Formulate 5 atomic transformations: Node Substitution, Edge Rerouting, Subgraph Bypass, Parallel Forking, and Checkpoint Rollback with formal safety bounds.</p>
+                </div>
+                <div class="card sage">
+                    <h3>RO4 &bull; Modular RAGA Framework Implementation</h3>
+                    <p>Develop modular Python architecture with NetworkX graph management, dynamic mutation safety, and state checkpointing.</p>
+                </div>
+                <div class="card brass">
+                    <h3>RO5 &bull; Comprehensive Empirical Benchmarking</h3>
+                    <p>Quantify Task Completion Rate (TCR) and resilience gains across GAIA, WebArena, and AgentBench under synthetic fault injection.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Proposed Architecture (Interactive Editorial Diagram - Native Vector SVG/HTML) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">05</span> Proposed Architecture: RAGA</h2>
+            <p class="editorial-subtitle">Execution pipeline, non-intrusive telemetry probes, and dynamic adaptation engine.</p>
+
+            <div class="fill-layout">
+                <div class="arch-diagram-container">
+                    <!-- Pipeline Row -->
+                    <div>
+                        <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--editorial-brass); text-transform: uppercase; margin-bottom: 8px;">
+                            Active Multi-Agent Collaboration Graph $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$
+                        </div>
+                        <div class="arch-pipeline-row">
+                            <div class="arch-node">
+                                <span class="node-role">Step 1 &bull; Planner</span>
+                                <span class="node-name">TaskPlanner</span>
+                                <span class="node-engine">gpt-4o</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node fault">
+                                <span class="node-role">&times; FAULT DETECTED</span>
+                                <span class="node-name">WebScraper</span>
+                                <span class="node-engine">Timeout / Corrupt JSON</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node">
+                                <span class="node-role">Step 3 &bull; Critic</span>
+                                <span class="node-name">DataAnalyzer</span>
+                                <span class="node-engine">claude-3-5-sonnet</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node">
+                                <span class="node-role">Step 4 &bull; Output</span>
+                                <span class="node-name">Synthesizer</span>
+                                <span class="node-engine">gpt-4o-mini</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Layer -->
+                    <div class="arch-telemetry-strip">
+                        <div class="telemetry-item">
+                            <span class="badge">&Phi;(v) Probe</span>
+                            <span class="text"><strong>Schema Conformity:</strong> Validates Pydantic/JSON keys</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="badge">Latency SLA</span>
+                            <span class="text"><strong>Normalized Latency:</strong> Detects hanging API timeouts</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="badge">Tool Exit</span>
+                            <span class="text"><strong>Tool Health:</strong> Intercepts unhandled HTTP 500/504s</span>
+                        </div>
+                    </div>
+
+                    <!-- Adapted Output Row -->
+                    <div>
+                        <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--editorial-sage); text-transform: uppercase; margin-bottom: 8px;">
+                            Adapted Graph $\mathcal{G}_{t+1}$ (Autonomous Surgery via Operation 1: Node Substitution)
+                        </div>
+                        <div class="arch-pipeline-row">
+                            <div class="arch-node">
+                                <span class="node-role">Step 1</span>
+                                <span class="node-name">TaskPlanner</span>
+                                <span class="node-engine">gpt-4o</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node recovered">
+                                <span class="node-role">&check; SUBSTITUTED BACKUP</span>
+                                <span class="node-name">ResilientScraper</span>
+                                <span class="node-engine">claude-3-5-sonnet (Fallback)</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node">
+                                <span class="node-role">Step 3</span>
+                                <span class="node-name">DataAnalyzer</span>
+                                <span class="node-engine">claude-3-5-sonnet</span>
+                            </div>
+                            <span class="arch-arrow">&rarr;</span>
+                            <div class="arch-node">
+                                <span class="node-role">Step 4</span>
+                                <span class="node-name">Synthesizer</span>
+                                <span class="node-engine">Goal Reached</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="flex: 0 0 auto;">
+                    <div class="card slate" style="padding: 12px 16px;">
+                        <h3 style="font-size: 0.95rem;">1. Non-Intrusive Probe</h3>
+                        <p style="font-size: 0.82rem;">Zero model weights altered; monitors inputs/outputs via wrapper decorators.</p>
+                    </div>
+                    <div class="card terracotta" style="padding: 12px 16px;">
+                        <h3 style="font-size: 0.95rem;">2. Graph Surgery Engine</h3>
+                        <p style="font-size: 0.82rem;">Rewrites adjacency list in-memory in under 5ms without restarting state.</p>
+                    </div>
+                    <div class="card sage" style="padding: 12px 16px;">
+                        <h3 style="font-size: 0.95rem;">3. Checkpoint Manager</h3>
+                        <p style="font-size: 0.82rem;">Rolling state snapshots enable deterministic single-step rollback on error.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: 5 Graph Edit Operations (Balanced Heights) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">06</span> Library of 5 Atomic Graph Edit Operations</h2>
+            <p class="editorial-subtitle">Formal structural transformations applied upon telemetry failure triggers.</p>
+
+            <div class="fill-layout">
+                <div class="card brass">
+                    <h3>1. Node Substitution &bull; $\text{Op}_{\text{sub}}(v_f, v_{\text{alt}})$</h3>
+                    <p>Swaps failing agent $v_f$ with backup candidate $v_{\text{alt}}$, preserving incoming $(u \to v_{\text{alt}})$ and outgoing $(v_{\text{alt}} \to w)$ edge relations. Ensures zero loss of prior context.</p>
+                </div>
+                <div class="card terracotta">
+                    <h3>2. Edge Rerouting &bull; $\text{Op}_{\text{reroute}}(u, v_f, w)$</h3>
+                    <p>Prunes unresponsive intermediate node $v_f$ and rewires $(u \to w)$ directly as a fast-path fallback bypassing the bottleneck while maintaining topological order.</p>
+                </div>
+                <div class="card slate">
+                    <h3>3. Subgraph Bypass &bull; $\text{Op}_{\text{bypass}}(\mathcal{G}_{\text{sub}})$</h3>
+                    <p>Isolates and prunes an entire failing exploratory branch when global execution deadlines are approaching, jumping directly to synthesis.</p>
+                </div>
+                <div class="card sage">
+                    <h3>4. Parallel Forking &bull; $\text{Op}_{\text{fork}}(v_i, \{v_1, v_2\})$</h3>
+                    <p>Dynamically branches a critical reasoning step across redundant candidate agents, arbitrating outputs via consensus scoring or critic validation.</p>
+                </div>
+                <div class="card crimson">
+                    <h3>5. Checkpoint Rollback &bull; $\text{Op}_{\text{rollback}}(S_k)$</h3>
+                    <p>Reverts global execution state and topology to the latest verified consistent snapshot $S_k$ when errors cascade unrecoverably.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Datasets & Synthetic Fault Injection Protocol (Full Height, Relaxed Line Spacing, LaTeX Fixed) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">07</span> Datasets & Synthetic Fault Injection Protocol</h2>
+            <p class="editorial-subtitle">Rigorous empirical evaluation methodology across diverse agent modalities.</p>
+
+            <div class="fill-layout">
+                <div class="grid-2">
+                    <div class="card brass">
+                        <h3>Benchmark Suites</h3>
+                        <ul>
+                            <li><strong>GAIA (ICLR 2024):</strong> 466 complex multimodal and tool orchestration questions requiring web browsing, code execution, and multi-step reasoning. Primary testbed for node substitution on tool exceptions.</li>
+                            <li><strong>WebArena (ICLR 2024):</strong> 812 realistic enterprise web tasks (GitLab, e-commerce, Reddit, CMS). Tests edge rerouting and rollback on DOM modifications and network disconnects.</li>
+                            <li><strong>AgentBench (ICLR 2024):</strong> OS bash terminal and SQL database execution environments for evaluating structural recovery from execution sandbox exceptions.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card terracotta">
+                        <h3>Controlled Fault Injection Protocol</h3>
+                        <p style="color: var(--editorial-brass); font-weight: 500; font-size: 0.88rem; margin-bottom: 4px;">
+                            Evaluating across failure probability regimes: $P_{\text{fault}} \in \{0\%, 10\%, 25\%, 50\%\}$
+                        </p>
+                        <ul>
+                            <li><strong>Crash & Timeout:</strong> Deliberate latency delays exceeding safety budget ($\tau > 15\text{s}$) or simulated disconnects.</li>
+                            <li><strong>Schema Divergence:</strong> Corrupted JSON payloads, missing mandatory parameters, or invalid types.</li>
+                            <li><strong>Semantic Hallucination:</strong> Ungrounded agent outputs failing verification probe threshold ($\Phi < 0.65$).</li>
+                            <li><strong>Context Overflow:</strong> Token limit exhaustion during iterative planning loops.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Bottom Full-Width Matrix filling the empty space -->
+                <div class="card slate" style="flex: 0 0 auto;">
+                    <h3 style="font-size: 1.05rem;">Evaluation Matrix Across Modalities</h3>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 4px;">
+                        <div>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Benchmark</span>
+                            <p style="font-weight: 600; color: var(--text-lead);">GAIA (L1 & L2)</p>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Task Split</span>
+                            <p style="font-weight: 600; color: var(--text-lead);">100 Real-world Tasks</p>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Failure Modes Tested</span>
+                            <p style="font-weight: 600; color: var(--text-lead);">Tool crashes, schema drops</p>
+                        </div>
+                        <div>
+                            <span style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase;">Targeted Adaptation</span>
+                            <p style="font-weight: 600; color: var(--editorial-brass);">Node Substitution & Bypass</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: Evaluation Metrics & Comparative Baselines -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">08</span> Evaluation Metrics & Comparative Baselines</h2>
+            <p class="editorial-subtitle">Quantitative dimensions for proving resilience and computational efficiency.</p>
+
+            <div class="fill-layout">
+                <div class="grid-2">
+                    <div class="card sage">
+                        <h3>Primary Evaluation Metrics</h3>
+                        <ul>
+                            <li><strong>Task Completion Rate (TCR):</strong> $\text{TCR} = \frac{N_{\text{success}}}{N_{\text{total}}} \times 100\%$ &mdash; Percentage of planning workflows reaching verified goal state.</li>
+                            <li><strong>Resilience Gain ($\Delta R$):</strong> $\Delta R = \text{TCR}_{\text{RAGA}} - \text{TCR}_{\text{Static}}$ &mdash; Net improvement under identical failure rates.</li>
+                            <li><strong>Mean Recovery Time (MRT):</strong> Average elapsed wall-clock latency from probe fault alert to valid plan execution resumption.</li>
+                            <li><strong>Adaptation Overhead (AO):</strong> Computational and latency penalty incurred by telemetry monitoring and graph mutations.</li>
+                            <li><strong>Token Cost Efficiency (TCE):</strong> Incremental tokens consumed by graph edit vs. restarting the entire plan from scratch.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card slate">
+                        <h3>Comparative Baselines</h3>
+                        <ul>
+                            <li><strong>Static Pipeline (LangGraph Default):</strong> Fixed workflow with standard retry loops; halts on unhandled exception.</li>
+                            <li><strong>Global Replanner (AOP-style):</strong> Aborts remaining plan upon anomaly and triggers complete re-decomposition from scratch.</li>
+                            <li><strong>Triplicate Majority Voting:</strong> Runs 3 parallel copies of all nodes simultaneously (high token expense baseline).</li>
+                            <li><strong>ResMAS Heuristic Topology:</strong> Offline resilience-optimized static graph without live dynamic adaptation.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card brass" style="flex: 0 0 auto; padding: 14px 20px;">
+                    <h3 style="font-size: 1rem;">Core Hypotheses to Validate</h3>
+                    <p style="font-size: 0.88rem;">1. $\text{TCR}(\text{RAGA}) \ge 1.4 \times \text{TCR}(\text{Static})$ under $P_{\text{fault}} = 0.25$ &bull; 2. Token cost efficiency $\text{TCE} \le 0.20$ compared to full pipeline restart replanning.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 10: Timeline Plan -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">09</span> Project Roadmap & Milestone Progression</h2>
+            <p class="editorial-subtitle">Structured schedule leading to full manuscript preparation and conference submission.</p>
+
+            <div class="fill-layout">
+                <div class="card sage">
+                    <h3>Phase 1 &bull; Formulation, Survey & Architecture &bull; [Current Milestone]</h3>
+                    <p>Problem formulation, literature survey of 10+ papers, research gap identification, formal objectives, evaluation design, initial prototype skeleton.</p>
+                </div>
+                <div class="card brass">
+                    <h3>Phase 2 &bull; Engine Implementation & Modular Integration</h3>
+                    <p>Full RAGA Python engine completion (NetworkX + telemetry probes + 5 edit ops + rollback manager), toy multi-agent test pipelines.</p>
+                </div>
+                <div class="card slate">
+                    <h3>Phase 3 &bull; Empirical Benchmarks & Fault Injection Experiments</h3>
+                    <p>Benchmark evaluations on GAIA & AgentBench subsets, synthetic fault injection runs, baseline comparison, and ablation studies.</p>
+                </div>
+                <div class="card terracotta">
+                    <h3>Phase 4 &bull; Manuscript Completion & Peer Review Submission</h3>
+                    <p>Complete LaTeX research paper manuscript, empirical data tables, artifact release, oral defense, and conference submission.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 11: Working Prototype Demo (Rich Dual Panel filling vertical space) -->
+        <div class="slide">
+            <h2 class="section-title"><span class="number">10</span> Prototype Architecture & Live Demonstration</h2>
+            <p class="editorial-subtitle">Functional implementation verified and executable via <code>uv run python demo_adaptation.py</code>.</p>
+
+            <div class="fill-layout">
+                <div class="grid-2">
+                    <div class="card brass">
+                        <h3>Core Python Engine Architecture</h3>
+                        <ul>
+                            <li><strong><code>src/raga/graph.py</code>:</strong> Implements mutable $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$ with NetworkX cycle invariants.</li>
+                            <li><strong><code>src/raga/telemetry.py</code>:</strong> Intercepts latency, JSON schema conformance, and tool returns.</li>
+                            <li><strong><code>src/raga/adaptation_engine.py</code>:</strong> Executes live Node Substitution and Edge Rerouting.</li>
+                            <li><strong><code>src/raga/checkpoint.py</code>:</strong> Maintains rolling snapshots for deterministic rollback.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card sage">
+                        <h3>Verified Live Execution Trace</h3>
+                        <div class="code-block">
+$ uv run python demo_adaptation.py
+[OK] Initial Graph G_0: 4 Nodes | 3 Edges | Acyclic=True
+[RUNNING] WebScraperAgent querying external URLs...
+[ALERT] Telemetry Failure: Health=0.133 (Threshold=0.65)
+[ADAPT] Triggered Op 1: Node Substitution
+[OK] Replaced WebScraper with ResilientScraper_Fallback
+[OK] Recovery Verified: Health Score = 0.928
+[ADAPT] Triggered Op 2: Edge Reroute to Synthesizer
+[OK] Final Pipeline Verified: Invariant Safe (Acyclic=True)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card terracotta" style="flex: 0 0 auto; padding: 14px 20px;">
+                    <h3 style="font-size: 1rem;">Execution Command for Panel Demonstration</h3>
+                    <p style="font-size: 0.88rem; font-family: 'JetBrains Mono', monospace; color: var(--editorial-brass);">
+                        cd d:\Projects\test\graph-adaptation-for-agent-planning &amp;&amp; uv run python demo_adaptation.py
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        <span>Navigate: <span class="key-hint">&#8592;</span> / <span class="key-hint">&#8594;</span> keys or Spacebar</span>
+        <span>Runtime Graph Adaptation for Resilient Multi-Agent System Planning</span>
+    </footer>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        const currentSlideEl = document.getElementById('current-slide');
+        const totalSlidesEl = document.getElementById('total-slides');
+        const progressBar = document.getElementById('progress-bar');
+
+        totalSlidesEl.innerText = totalSlides;
+
+        function triggerKaTeX() {
+            if (window.renderMathInElement) {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false}
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            triggerKaTeX();
+        });
+
+        // Fallback for KaTeX script load
+        window.addEventListener('load', () => {
+            setTimeout(triggerKaTeX, 300);
+        });
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                slide.classList.toggle('active', i === index);
+            });
+            currentSlideEl.innerText = index + 1;
+            progressBar.style.width = `${((index + 1) / totalSlides) * 100}%`;
+            triggerKaTeX();
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                prevSlide();
+            } else if (e.key === 'Home') {
+                currentSlide = 0;
+                showSlide(currentSlide);
+            } else if (e.key === 'End') {
+                currentSlide = totalSlides - 1;
+                showSlide(currentSlide);
+            }
+        });
+    </script>
+</body>
+</html>
