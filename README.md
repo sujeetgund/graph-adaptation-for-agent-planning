@@ -3,7 +3,7 @@
 ## Research Paper Project
 
 **Author:** Priyanshu Parashar (`priyanshu.23mim10021@vitbhopal.ac.in`)  
-**Supervisor:** [Supervisor Name]  
+**Supervisor:** Dr. Abhishek Kumar Shukla (`abhishekkumarshukla@vitbhopal.ac.in`)  
 **Institution:** School of Computing Science, Engineering and Artificial Intelligence, VIT Bhopal University  
 **Target Venue:** ICML / NeurIPS / AAMAS / IEEE Access / AAAI 2027
 
