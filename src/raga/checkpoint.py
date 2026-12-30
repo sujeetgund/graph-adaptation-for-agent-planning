@@ -10,10 +10,10 @@ from .graph import AgentGraph
 
 class CheckpointManager:
     """
-    Maintains a rollback stack of verified graph states.
+    Maintains a bounded rollback stack of verified graph states.
     """
 
-    def __init__(self, max_checkpoints: int = 5) -> None:
+    def __init__(self, max_checkpoints: int = 8) -> None:
         self.max_checkpoints = max_checkpoints
         self._snapshots: List[AgentGraph] = []
 
@@ -28,8 +28,16 @@ class CheckpointManager:
             return None
         return self._snapshots.pop().clone()
 
+    def peek(self) -> Optional[AgentGraph]:
+        if not self._snapshots:
+            return None
+        return self._snapshots[-1]
+
     def has_checkpoints(self) -> bool:
         return len(self._snapshots) > 0
 
     def depth(self) -> int:
         return len(self._snapshots)
+
+    def clear(self) -> None:
+        self._snapshots.clear()

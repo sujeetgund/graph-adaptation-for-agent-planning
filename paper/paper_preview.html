@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Runtime Graph Adaptation for Resilient Multi-Agent System Planning (IEEE Draft)</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.62in 0.56in 0.65in 0.56in;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 9.2pt;
+    line-height: 1.28;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .title-block {
+    text-align: center;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+  }
+  h1.paper-title {
+    font-size: 20pt;
+    font-weight: normal;
+    line-height: 1.15;
+    margin: 0 0 10px 0;
+    letter-spacing: -0.01em;
+  }
+  .authors {
+    display: flex;
+    justify-content: center;
+    gap: 56px;
+    font-size: 9.5pt;
+    margin-top: 6px;
+  }
+  .author-col {
+    text-align: center;
+    line-height: 1.3;
+  }
+  .author-name {
+    font-size: 10.5pt;
+    font-weight: normal;
+  }
+  .author-affil {
+    font-style: italic;
+    font-size: 8.8pt;
+    color: #222;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 0.24in;
+    text-align: justify;
+    hyphens: auto;
+  }
+  .span-all {
+    column-span: all;
+    margin: 10px 0;
+  }
+  .abstract {
+    font-size: 8.6pt;
+    line-height: 1.26;
+    margin-bottom: 8px;
+  }
+  .abstract strong.lead {
+    font-style: italic;
+  }
+  .keywords {
+    font-size: 8.5pt;
+    margin-bottom: 10px;
+  }
+  h2 {
+    font-size: 9.6pt;
+    font-weight: normal;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.04em;
+    margin: 11px 0 5px 0;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 9.2pt;
+    font-style: italic;
+    font-weight: normal;
+    margin: 8px 0 3px 0;
+    break-after: avoid;
+  }
+  p {
+    margin: 0 0 5px 0;
+    text-indent: 1em;
+  }
+  p.noindent { text-indent: 0; }
+  ol, ul {
+    margin: 3px 0 6px 0;
+    padding-left: 16px;
+  }
+  li { margin-bottom: 2px; }
+  .eq {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 6px 0;
+    padding: 0 4px;
+    font-style: italic;
+  }
+  .eq span.num { font-style: normal; font-size: 8.5pt; }
+  .fig {
+    margin: 8px 0;
+    text-align: center;
+    break-inside: avoid;
+  }
+  .fig img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto 3px auto;
+  }
+  .caption {
+    font-size: 8pt;
+    line-height: 1.22;
+    text-align: justify;
+    color: #1f2937;
+    margin: 2px 0 4px 0;
+  }
+  .caption strong { font-variant: small-caps; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.7pt;
+    margin: 4px 0 8px 0;
+    break-inside: avoid;
+  }
+  th, td {
+    padding: 2.5px 4px;
+    border-bottom: 0.5pt solid #d1d5db;
+    text-align: center;
+  }
+  th {
+    border-top: 1.2pt solid #111;
+    border-bottom: 0.8pt solid #111;
+    font-weight: bold;
+    background: #f9fafb;
+  }
+  td.left, th.left { text-align: left; }
+  td.right, th.right { text-align: right; }
+  tr.last td { border-bottom: 1.2pt solid #111; }
+  tr.highlight td { font-weight: bold; background: #f3f6fa; }
+  .tbl-title {
+    font-size: 8pt;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin: 6px 0 3px 0;
+    break-after: avoid;
+  }
+  .algo-box {
+    border-top: 1.2pt solid #111;
+    border-bottom: 1.2pt solid #111;
+    padding: 5px 6px;
+    margin: 8px 0;
+    font-size: 7.9pt;
+    line-height: 1.28;
+    break-inside: avoid;
+  }
+  .algo-title {
+    font-weight: bold;
+    border-bottom: 0.6pt solid #111;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
+  }
+  .algo-box ol {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .algo-box li { margin-bottom: 1.5px; font-family: "Times New Roman", serif; }
+  code {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 7.8pt;
+  }
+  .refs {
+    font-size: 7.8pt;
+    line-height: 1.24;
+  }
+  .refs p {
+    text-indent: -1.6em;
+    padding-left: 1.6em;
+    margin-bottom: 3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <h1 class="paper-title">Runtime Graph Adaptation for Resilient Multi-Agent System Planning</h1>
+  <div class="authors">
+    <div class="author-col">
+      <div class="author-name">Priyanshu Parashar</div>
+      <div class="author-affil">School of Computing Science, Engineering and Artificial Intelligence<br>VIT Bhopal University, Bhopal, India<br>priyanshu.23mim10021@vitbhopal.ac.in</div>
+    </div>
+    <div class="author-col">
+      <div class="author-name">[Supervisor Name]</div>
+      <div class="author-affil">School of Computing Science, Engineering and Artificial Intelligence<br>VIT Bhopal University, Bhopal, India<br>[supervisor.email]@vitbhopal.ac.in</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="abstract">
+    <strong class="lead">Abstract—</strong>Multi-agent systems (MAS) powered by large language models (LLMs) increasingly coordinate specialized agents over directed interaction graphs to solve long-horizon reasoning, web automation, and tool-use tasks. However, existing orchestration frameworks—including LangGraph, AutoGen, and GPTSwarm—rely on <em>static</em> or offline-optimized topologies. Consequently, a single intermediate failure such as a tool timeout, schema violation, semantic hallucination, or context overflow triggers cascading collapse across the entire workflow. We present <strong>RAGA (Runtime Adaptive Graph Architecture)</strong>, a framework for autonomous, telemetry-driven structural adaptation of active agent collaboration graphs <em>G<sub>t</sub> = (V<sub>t</sub>, E<sub>t</sub>, P<sub>t</sub>, S<sub>t</sub>)</em>. RAGA couples a lightweight non-intrusive telemetry probe layer (monitoring schema conformity, normalized latency with 2σ anomaly detection, tool execution success, semantic quality, and context utilization) with a policy-guided adaptation engine implementing five atomic graph edit operations: <em>Node Substitution</em>, <em>Edge Rerouting</em>, <em>Subgraph Bypass</em>, <em>Parallel Forking</em>, and <em>Checkpoint Rollback</em>. Every mutation is gated by an online DAG cycle-detection invariant and a bounded recovery guard to prevent infinite adaptation loops. We implement the complete RAGA runtime in Python and evaluate it in Review&nbsp;2 using a reproducible controlled synthetic fault-injection harness spanning three topologies modeled after GAIA, WebArena, and AgentBench across fault probabilities <em>P</em><sub>fault</sub> ∈ {0.0, 0.1, 0.2, 0.3, 0.5}. Across 15,000 simulated task executions, RAGA preserves 100% acyclic safety with 0.46&nbsp;ms mean graph-surgery overhead, achieving 100.0% Task Completion Rate (TCR) at <em>P</em><sub>fault</sub> = 0.2 (Δ<em>R</em> = +76.0&nbsp;pp over static execution) and 94.3% TCR at <em>P</em><sub>fault</sub> = 0.5 (Δ<em>R</em> = +92.7&nbsp;pp), while consuming 57.9% fewer tokens than 3× majority voting at <em>P</em><sub>fault</sub> = 0.2. We also present ablation and threshold-sensitivity analyses and outline live LLM API evaluation on real benchmark splits for Review&nbsp;3.
+  </div>
+
+  <div class="keywords">
+    <strong><em>Index Terms—</em></strong>multi-agent systems, runtime graph adaptation, fault tolerance, LLM planning, execution telemetry, directed acyclic graphs, self-healing workflows.
+  </div>
+
+  <h2>I. Introduction</h2>
+  <p class="noindent">Large language model (LLM)-based multi-agent systems (MAS) have rapidly emerged as the dominant paradigm for complex autonomous planning, software engineering, web navigation, and multi-modal tool orchestration [1]–[5]. By decomposing long-horizon tasks across specialized roles—such as <em>Planner</em>, <em>Tool Caller</em>, <em>Critic/Verifier</em>, and <em>Synthesizer</em>—MAS frameworks outperform monolithic prompting on multi-step benchmarks. These collaborations are naturally represented as directed graphs <em>G = (V, E, P, S)</em>, where nodes denote agents, edges encode control and data handoffs, <em>P</em> holds prompts and tool registries, and <em>S</em> captures shared execution state.</p>
+  <p>Despite rapid advances in agent capability, prevailing orchestration frameworks exhibit <em>structural rigidity</em>: the interaction topology <em>G</em> is fixed at design time or optimized offline prior to deployment [6], [7]. In real-world deployments, agent nodes frequently encounter transient and persistent faults, including: (i) external API timeouts and crashes, (ii) malformed JSON or Pydantic schema violations during tool invocation, (iii) semantic drift and ungrounded hallucinations, and (iv) context-window exhaustion during deep multi-turn loops. When any critical node fails inside a static graph, the error propagates downstream or aborts the pipeline, wasting prior computation and tokens.</p>
+  <p>Existing mitigation strategies address only fragments of this problem. Manual conditional edges in LangGraph [6] require humans to hardcode every recovery branch. Offline topology optimization in GPTSwarm [7] improves expected performance before execution but cannot repair a failing node mid-flight. Global re-planning approaches such as Agent-Oriented Planning (AOP) [10] discard intermediate progress and re-decompose the task from scratch, incurring steep latency and token costs. Meanwhile, static majority-voting redundancy multiplies inference cost by 3× across <em>every</em> node, even when faults are rare.</p>
+  <p>To close this gap, we introduce <strong>RAGA (Runtime Adaptive Graph Architecture)</strong>, a principled middleware framework enabling autonomous, in-flight structural healing of agent collaboration graphs. This draft documents our Review&nbsp;2 (50% milestone) deliverables, comprising both the formal model and a fully tested, executable runtime evaluated under controlled synthetic fault injection:</p>
+  <ol>
+    <li><strong>Formal Runtime Adaptive Model:</strong> Mutable agent graphs <em>G<sub>t</sub> = (V<sub>t</sub>, E<sub>t</sub>, P<sub>t</sub>, S<sub>t</sub>)</em> with node criticality, heterogeneous backup pools, and DAG acyclicity invariants.</li>
+    <li><strong>Non-Intrusive Telemetry Probe Layer:</strong> Composite health scoring integrating schema conformity, normalized latency with rolling 2σ anomaly detection, tool success rate, semantic quality, and context-window monitoring.</li>
+    <li><strong>Graph Surgery Engine &amp; Safety Guard:</strong> Five atomic edit operations paired with a policy dispatcher, pre-commit cycle detection, and bounded recovery limits.</li>
+    <li><strong>Reproducible Evaluation Harness:</strong> Seeded benchmark simulations modeling GAIA, WebArena, and AgentBench DAG topologies across five fault rates, four baselines, ablations, and threshold sensitivity sweeps.</li>
+  </ol>
+
+  <h2>II. Background and Related Work</h2>
+  <p class="noindent">Related literature spans graph-based MAS orchestration, fault-tolerant planning, and graph-augmented LLM agents. Table&nbsp;I contrasts representative works against RAGA across key runtime resilience properties.</p>
+
+  <div class="span-all">
+    <div class="tbl-title">Table I. Comparison of Existing Multi-Agent Frameworks and Resilience Methods Against RAGA</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Framework / Work</th><th>Year</th><th>Graph Form</th><th>Auto Fault Trigger</th><th>Runtime Surgery</th><th>Rollback Safety</th><th>LLM Semantic Faults</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="left">AutoGen [1]</td><td>2024</td><td>Implicit / Chat</td><td>No</td><td>No</td><td>No</td><td>Partial</td></tr>
+        <tr><td class="left">LangGraph [6]</td><td>2024</td><td>Static / Manual DAG</td><td>Manual</td><td>No</td><td>State Checkpoints</td><td>Partial</td></tr>
+        <tr><td class="left">GPTSwarm [7]</td><td>2024</td><td>Optimizable Graph</td><td>No (Offline)</td><td>No</td><td>No</td><td>Yes (Offline)</td></tr>
+        <tr><td class="left">Graph of Agents [8]</td><td>2024</td><td>Hierarchical Static</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><td class="left">ResMAS [9]</td><td>2024</td><td>Static Topology</td><td>Analysis Only</td><td>No</td><td>No</td><td>Simulated</td></tr>
+        <tr><td class="left">FT-MAPF [2]</td><td>2023</td><td>Geometric Grid</td><td>Crash Detection</td><td>Path Switching</td><td>N/A</td><td>No (Robotics)</td></tr>
+        <tr><td class="left">AOP [10]</td><td>2024</td><td>Plan-Execute</td><td>Task Failure</td><td>Global Replan</td><td>No</td><td>Yes</td></tr>
+        <tr><td class="left">GraphRAG [11]</td><td>2024</td><td>Knowledge Graph</td><td>N/A</td><td>N/A</td><td>N/A</td><td>Retrieval Only</td></tr>
+        <tr class="highlight last"><td class="left">RAGA (Proposed)</td><td>2026</td><td>Mutable <em>G<sub>t</sub></em></td><td>Yes (Telemetry)</td><td>Yes (5 Ops)</td><td>Yes (Stack + DAG)</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>A. Graph-Based Multi-Agent Orchestration</h3>
+  <p class="noindent">LangGraph [6] provides stateful graphs with conditional routing and checkpoints, yet recovery branches must be manually authored. GPTSwarm [7] optimizes multi-agent computation graphs offline prior to execution, leaving runtime failures unaddressed. AutoGen [1] enables conversational collaboration without a formal mutable execution graph, and ResMAS [9] quantifies topology resilience without live self-healing.</p>
+
+  <h3>B. Fault-Tolerant Planning &amp; Durable Execution</h3>
+  <p class="noindent">In robotics, Okumura and Tixeuil [2] introduced deterministic switching rules for fault-tolerant multi-agent path finding (FT-MAPF). However, geometric crash-recovery does not handle LLM semantic hallucinations, schema mismatches, or context overflow. ReAct [12] and AOP [10] recover through global re-planning, incurring high token overhead when faults happen late in long pipelines. No prior framework unifies multi-signal LLM telemetry, five atomic graph edit operations, and sub-millisecond online DAG safety guards.</p>
+
+  <h2>III. Formal Model</h2>
+  <p class="noindent"><strong>Definition 1 (Runtime Adaptive Agent Graph).</strong> At step <em>t</em> ∈ ℕ, a multi-agent workflow is a mutable attributed directed graph:</p>
+  <div class="eq"><span>G<sub>t</sub> = (V<sub>t</sub>, E<sub>t</sub>, P<sub>t</sub>, S<sub>t</sub>)</span><span class="num">(1)</span></div>
+  <p class="noindent">where <em>V<sub>t</sub></em> is the set of agent nodes (each annotated with role, model, tool registry, criticality flag <code>crit<sub>i</sub></code>, active status, and mandatory schema keys <em>κ<sub>i</sub></em>); <em>E<sub>t</sub></em> ⊆ <em>V<sub>t</sub></em> × <em>V<sub>t</sub></em> are directed control/data-flow edges; <em>P<sub>t</sub></em> stores prompts and tool bindings; and <em>S<sub>t</sub></em> captures shared scratchpad, completed/failed sets, token totals, and cumulative latency.</p>
+  <p><strong>Definition 2 (Structural Safety Invariant).</strong> A transition <em>G<sub>t</sub></em> → <em>G<sub>t+1</sub></em> is <em>admissible</em> iff: (1) <em>G<sub>t+1</sub></em> remains a DAG (no directed cycles), and (2) total applied edits satisfy |<em>H</em><sub>adapt</sub>| ≤ <em>M</em><sub>max</sub>.</p>
+
+  <h2>IV. The RAGA Framework</h2>
+  <p class="noindent">Fig.&nbsp;1 shows the closed-loop RAGA architecture. Healthy node outputs advance execution and save a snapshot; unhealthy outputs raise a fault trigger to the Adaptation Engine, which synthesizes a candidate edit verified by the Safety &amp; Checkpoint Guard before committing <em>G<sub>t+1</sub></em>.</p>
+
+  <div class="span-all fig">
+    <img src="figures/fig1_architecture.png" alt="RAGA Architecture">
+    <div class="caption"><strong>Fig. 1.</strong> Closed-loop architecture of the RAGA (Runtime Adaptive Graph Architecture) framework. Non-intrusive telemetry probes monitor each executed node in <em>G<sub>t</sub></em>; when composite health falls below <em>τ</em>, the Adaptation Engine applies one of five atomic graph edits verified by the DAG cycle-detection guard and checkpoint stack before committing <em>G<sub>t+1</sub></em>.</div>
+  </div>
+
+  <h3>A. Telemetry Probe Layer</h3>
+  <p class="noindent">For each executed node <em>v<sub>i</sub></em>, probe Φ(<em>v<sub>i</sub></em>) computes composite health in [0, 1] with default weights <em>w</em><sub>1</sub> = 0.40, <em>w</em><sub>2</sub> = 0.30, <em>w</em><sub>3</sub> = 0.30:</p>
+  <div class="eq"><span>Health(v<sub>i</sub>) = w<sub>1</sub>·Conf(v<sub>i</sub>) + w<sub>2</sub>·(1 − L̂(v<sub>i</sub>)) + w<sub>3</sub>·ToolSucc(v<sub>i</sub>)</span><span class="num">(2)</span></div>
+  <p class="noindent">where <code>Conf</code> measures mandatory JSON/dictionary schema conformity, <code>L̂ = min(1, ℓ<sub>i</sub> / T<sub>budget</sub>)</code> penalizes latency (paired with rolling 2σ anomaly detection), and <code>ToolSucc</code> is the ratio of clean tool returns. Semantic drift (<em>q<sub>i</sub></em> &lt; 0.50) and context overflow (&gt;8,192 tokens) multiplicatively attenuate health, while hard crashes yield 0.0. Faults trigger adaptation when <code>Health &lt; τ</code> (default <em>τ</em> = 0.65) and are classified into <code>crash_timeout</code>, <code>schema_violation</code>, <code>tool_failure</code>, <code>semantic_drift</code>, or <code>context_overflow</code>.</p>
+
+  <h3>B. Atomic Graph Edit Operations</h3>
+  <ol>
+    <li><strong>Node Substitution</strong> (<code>Op_sub</code>): Replaces failing node <em>v<sub>f</sub></em> with a heterogeneous role-compatible backup node, preserving incoming and outgoing edges.</li>
+    <li><strong>Edge Rerouting</strong> (<code>Op_reroute</code>): Wires predecessor <em>u</em> directly to successor <em>w</em> around <em>v<sub>f</sub></em> and deactivates <em>v<sub>f</sub></em> if orphaned.</li>
+    <li><strong>Subgraph Bypass</strong> (<code>Op_bypass</code>): Removes a non-critical faulty enrichment subgraph and bridges entry <em>u</em> to exit <em>w</em>.</li>
+    <li><strong>Parallel Forking</strong> (<code>Op_fork</code>): Replaces a critical drifting node with two redundant candidate agents wired in parallel between <em>u</em> and <em>w</em>.</li>
+    <li><strong>Checkpoint Rollback</strong> (<code>Op_rollback</code>): Restores the most recent verified acyclic snapshot and execution state from the bounded checkpoint stack.</li>
+  </ol>
+
+  <div class="algo-box">
+    <div class="algo-title">Algorithm 1: RAGA Closed-Loop Runtime Execution</div>
+    <ol>
+      <li>Push <code>clone(G<sub>0</sub>)</code> onto checkpoint stack; <em>E</em><sub>done</sub> ← ∅; <em>m</em> ← 0.</li>
+      <li><strong>while</strong> steps &lt; <em>S</em><sub>max</sub> <strong>do</strong></li>
+      <li>&nbsp;&nbsp;<em>order</em> ← <code>TopologicalSort(G<sub>t</sub>.active)</code>; <em>Q</em> ← [<em>v</em> ∈ <em>order</em> | <em>v</em> ∉ <em>E</em><sub>done</sub>].</li>
+      <li>&nbsp;&nbsp;<strong>if</strong> <em>Q</em> is empty <strong>then return</strong> SUCCESS.</li>
+      <li>&nbsp;&nbsp;Execute <em>v<sub>i</sub></em> = <em>Q</em>[0]; evaluate <em>r<sub>i</sub></em> ← Φ(<em>v<sub>i</sub></em>, <em>o<sub>i</sub></em>).</li>
+      <li>&nbsp;&nbsp;<strong>if</strong> <em>r<sub>i</sub></em>.is_healthy <strong>then</strong> <em>E</em><sub>done</sub> ← <em>E</em><sub>done</sub> ∪ {<em>v<sub>i</sub></em>}; push checkpoint.</li>
+      <li>&nbsp;&nbsp;<strong>else if</strong> <em>m</em> &lt; <em>M</em><sub>max</sub> <strong>then</strong></li>
+      <li>&nbsp;&nbsp;&nbsp;&nbsp;(<em>G</em><sub>cand</sub>, <em>op</em>) ← <code>Dispatch(G<sub>t</sub>, r<sub>i</sub>, B)</code>.</li>
+      <li>&nbsp;&nbsp;&nbsp;&nbsp;<strong>if</strong> <em>op</em> is None <strong>then return</strong> FAILURE.</li>
+      <li>&nbsp;&nbsp;&nbsp;&nbsp;<strong>if</strong> <code>IsAcyclic(G<sub>cand</sub>)</code> <strong>then</strong> <em>G</em><sub>t+1</sub> ← <em>G</em><sub>cand</sub>; <em>m</em> ← <em>m</em> + 1 <strong>else</strong> revert.</li>
+      <li>&nbsp;&nbsp;&nbsp;&nbsp;<strong>if</strong> <em>op</em> = Rollback <strong>then</strong> <em>E</em><sub>done</sub> ← <em>G</em><sub>t+1</sub>.completed.</li>
+      <li><strong>return</strong> FAILURE.</li>
+    </ol>
+  </div>
+
+  <p><strong>Safety &amp; Complexity.</strong> Because <code>IsAcyclic</code> runs in <em>O</em>(|<em>V</em>|+|<em>E</em>|) prior to committing any edit and reverts cyclic candidates to the prior snapshot, every committed <em>G</em><sub>t+1</sub> is guaranteed acyclic. Under edit budget <em>M</em><sub>max</sub>, total graph-manipulation time is bounded by <em>O</em>(<em>M</em><sub>max</sub>·(|<em>V</em>|+|<em>E</em>|)).</p>
+
+  <h2>V. Experimental Setup</h2>
+  <p class="noindent">Consistent with Review&nbsp;2 scope (50% milestone), we evaluate our working RAGA implementation via a <strong>controlled synthetic topology simulation harness</strong> (<code>src/experiments/</code>) prior to live LLM API benchmarks in Review&nbsp;3. Three DAG topologies reflect our evaluation plan: <strong>GAIA (L1/L2)</strong> (6 nodes, 1 non-critical verifier), <strong>WebArena</strong> (7 nodes, 2 non-critical critics/loggers), and <strong>AgentBench (OS+DB)</strong> (5 nodes, 1 non-critical critic). Each role has two heterogeneous backup nodes.</p>
+  <p>Our seeded <code>FaultInjector</code> samples faults at <em>P</em><sub>fault</sub> ∈ {0.0, 0.1, 0.2, 0.3, 0.5} with mixture: Schema Violation (30%), Crash/Timeout (25%), Semantic Drift (25%), and Context Overflow (20%). Backup nodes model heterogeneous diversity with a 0.45× correlated fault factor. We compare RAGA against <strong>Static</strong>, <strong>ResMAS (Heuristic)</strong> (1 static retry on highest-latency bottleneck), <strong>Global Replanner</strong> (max 2 full restarts, 900 replan tokens each), and <strong>Majority Vote (3×)</strong> across 200 tasks/cell (15,000 total executions).</p>
+
+  <h2>VI. Results and Analysis</h2>
+  <p class="noindent">Fig.&nbsp;2 and Table&nbsp;II present TCR and resilience metrics across all topologies. At <em>P</em><sub>fault</sub> = 0.0, all strategies achieve 100.0% TCR and RAGA adds zero tokens with 0.020–0.028&nbsp;ms probe overhead. As <em>P</em><sub>fault</sub> increases, Static collapses to 24.0% (<em>P</em> = 0.2) and 1.67% (<em>P</em> = 0.5), while RAGA achieves <strong>100.0%</strong> TCR at <em>P</em> = 0.2 (Δ<em>R</em> = +76.0&nbsp;pp) and <strong>94.33%</strong> at <em>P</em> = 0.5 (Δ<em>R</em> = +92.67&nbsp;pp). Across all 15,000 runs, acyclic safety was preserved in <strong>100.0%</strong> of executions.</p>
+
+  <div class="span-all fig">
+    <img src="figures/fig2_tcr_vs_fault_rate.png" alt="TCR vs Fault Rate">
+    <div class="caption"><strong>Fig. 2.</strong> Task Completion Rate (TCR, %) versus fault probability <em>P</em><sub>fault</sub> across three synthetic DAG topologies modeled on GAIA (L1/L2), WebArena, and AgentBench (OS+DB). Static pipelines collapse exponentially while RAGA sustains &gt;93% TCR even at <em>P</em><sub>fault</sub> = 50%.</div>
+  </div>
+
+  <div class="span-all">
+    <div class="tbl-title">Table II. Mean Performance Across GAIA, WebArena, and AgentBench Topologies (N = 200 tasks/cell; 600 tasks/row)</div>
+    <table>
+      <thead>
+        <tr>
+          <th><em>P</em><sub>fault</sub></th><th class="left">Strategy</th><th class="right">TCR (%)</th><th class="right">Δ<em>R</em> (pp)</th><th class="right">MRT (s)</th><th class="right">AO (%)</th><th class="right">Mean Tokens</th><th class="right">TCE</th><th class="right">GSS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>0.2</td><td class="left">Static</td><td class="right">24.00</td><td class="right">+0.00</td><td class="right">0.00</td><td class="right">1.59</td><td class="right">3,331</td><td class="right">0.000</td><td class="right">1.000</td></tr>
+        <tr><td>0.2</td><td class="left">ResMAS (Heuristic)</td><td class="right">32.17</td><td class="right">+8.17</td><td class="right">6.25</td><td class="right">17.81</td><td class="right">3,525</td><td class="right">0.055</td><td class="right">0.886</td></tr>
+        <tr><td>0.2</td><td class="left">Global Replanner</td><td class="right">61.67</td><td class="right">+37.67</td><td class="right">8.20</td><td class="right">106.04</td><td class="right">5,562</td><td class="right">0.991</td><td class="right">1.000</td></tr>
+        <tr><td>0.2</td><td class="left">Majority Vote (3×)</td><td class="right">76.50</td><td class="right">+52.50</td><td class="right">0.00</td><td class="right">101.09</td><td class="right">10,047</td><td class="right">2.025</td><td class="right">1.000</td></tr>
+        <tr class="highlight"><td>0.2</td><td class="left">RAGA (Ours)</td><td class="right">100.00</td><td class="right">+76.00</td><td class="right">5.89</td><td class="right">92.05</td><td class="right">4,235</td><td class="right">0.239</td><td class="right">0.890</td></tr>
+        <tr><td>0.3</td><td class="left">Static</td><td class="right">14.33</td><td class="right">+0.00</td><td class="right">0.00</td><td class="right">1.16</td><td class="right">3,311</td><td class="right">0.000</td><td class="right">1.000</td></tr>
+        <tr><td>0.3</td><td class="left">ResMAS (Heuristic)</td><td class="right">19.50</td><td class="right">+5.17</td><td class="right">6.26</td><td class="right">20.50</td><td class="right">3,502</td><td class="right">0.058</td><td class="right">0.847</td></tr>
+        <tr><td>0.3</td><td class="left">Global Replanner</td><td class="right">34.50</td><td class="right">+20.17</td><td class="right">8.21</td><td class="right">96.33</td><td class="right">5,458</td><td class="right">0.966</td><td class="right">1.000</td></tr>
+        <tr><td>0.3</td><td class="left">Majority Vote (3×)</td><td class="right">59.17</td><td class="right">+44.83</td><td class="right">0.00</td><td class="right">130.55</td><td class="right">10,066</td><td class="right">2.027</td><td class="right">1.000</td></tr>
+        <tr class="highlight"><td>0.3</td><td class="left">RAGA (Ours)</td><td class="right">99.67</td><td class="right">+85.33</td><td class="right">5.95</td><td class="right">135.84</td><td class="right">4,736</td><td class="right">0.371</td><td class="right">0.834</td></tr>
+        <tr><td>0.5</td><td class="left">Static</td><td class="right">1.67</td><td class="right">+0.00</td><td class="right">0.00</td><td class="right">0.99</td><td class="right">2,452</td><td class="right">0.000</td><td class="right">1.000</td></tr>
+        <tr><td>0.5</td><td class="left">ResMAS (Heuristic)</td><td class="right">3.33</td><td class="right">+1.67</td><td class="right">6.72</td><td class="right">43.05</td><td class="right">4,009</td><td class="right">0.135</td><td class="right">0.585</td></tr>
+        <tr><td>0.5</td><td class="left">Global Replanner</td><td class="right">5.33</td><td class="right">+3.67</td><td class="right">8.27</td><td class="right">144.46</td><td class="right">5,676</td><td class="right">1.281</td><td class="right">1.000</td></tr>
+        <tr><td>0.5</td><td class="left">Majority Vote (3×)</td><td class="right">21.17</td><td class="right">+19.50</td><td class="right">0.00</td><td class="right">186.10</td><td class="right">10,114</td><td class="right">2.032</td><td class="right">1.000</td></tr>
+        <tr class="highlight last"><td>0.5</td><td class="left">RAGA (Ours)</td><td class="right">94.33</td><td class="right">+92.67</td><td class="right">7.03</td><td class="right">268.35</td><td class="right">5,979</td><td class="right">0.704</td><td class="right">0.712</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>A. Token Efficiency &amp; Surgery Overhead</h3>
+  <p class="noindent">As shown in Fig.&nbsp;3, at <em>P</em><sub>fault</sub> = 0.2 RAGA consumes 4,235 tokens/task—<strong>57.9% fewer</strong> than Majority Vote (10,047) and <strong>23.9% fewer</strong> than Global Replanner (5,562), with TCE = 0.239. Wall-clock probe and graph-surgery overhead averages just <strong>0.46&nbsp;ms</strong> per task (range 0.02–1.40&nbsp;ms), three orders of magnitude below LLM API latency.</p>
+
+  <div class="fig">
+    <img src="figures/fig3_cost_and_overhead.png" alt="Cost and MRT">
+    <div class="caption"><strong>Fig. 3.</strong> (a) Mean total tokens per completed task versus fault probability. (b) Mean Recovery Time (MRT) for recovery-capable strategies across <em>P</em><sub>fault</sub> ∈ [0.1, 0.5].</div>
+  </div>
+
+  <h3>B. Ablation Study &amp; Operation Frequencies</h3>
+  <p class="noindent">Fig.&nbsp;4(a) isolates each operation on GAIA (<em>P</em><sub>fault</sub> = 0.3, <em>N</em> = 300). Removing <em>Node Substitution</em> drops TCR by 19.7&nbsp;pp (99.67% → 80.00%) and GSS from 0.824 to 0.704. Removing <em>Checkpoint Rollback</em> drops TCR by 2.67&nbsp;pp (99.67% → 97.00%). Removing any single secondary operation preserves 99.67% TCR via policy fallback. Across all main runs, Fig.&nbsp;4(b) shows Node Substitution (3,097), Rollback (1,021), Parallel Fork (658), Subgraph Bypass (225), and Edge Rerouting (17).</p>
+
+  <div class="fig">
+    <img src="figures/fig4_ablation_and_ops.png" alt="Ablation and Ops">
+    <div class="caption"><strong>Fig. 4.</strong> (a) Ablation study on GAIA (<em>P</em><sub>fault</sub> = 0.3, <em>N</em> = 300). (b) Empirical invocation counts of the five edit operations across the main benchmark suite.</div>
+  </div>
+
+  <h3>C. Health Threshold Sensitivity</h3>
+  <p class="noindent">Sweeping <em>τ</em> ∈ [0.40, 0.90] on WebArena (<em>P</em><sub>fault</sub> = 0.2) maintains 100.0% TCR throughout (Fig.&nbsp;5). Raising <em>τ</em> from 0.40 to 0.65 detects partial schema errors earlier, reducing MRT (6.35&nbsp;s → 5.30&nbsp;s) while modestly raising AO (65.7% → 74.0%). Metrics plateau above <em>τ</em> = 0.65, confirming it as a sound default.</p>
+
+  <div class="fig">
+    <img src="figures/fig5_threshold_sensitivity.png" alt="Threshold Sensitivity">
+    <div class="caption"><strong>Fig. 5.</strong> Sensitivity of TCR (%) and Adaptation Overhead (AO, %) to health threshold <em>τ</em> on WebArena (<em>P</em><sub>fault</sub> = 0.2).</div>
+  </div>
+
+  <h2>VII. Discussion, Limitations &amp; Review 3 Plan</h2>
+  <p class="noindent"><strong>Simulation Fidelity.</strong> This Review&nbsp;2 evaluation employs controlled synthetic execution rather than live LLM API calls. While it rigorously validates graph invariants, telemetry classification, and policy routing, live LLM benchmarks introduce semantic coupling (e.g., accuracy impact of bypassing a verifier) and potentially higher fault correlation across providers.</p>
+  <p><strong>Review 3 Roadmap (Weeks 10–14).</strong> Next steps integrate RAGA over LangGraph with live LLM APIs (GPT-4o-mini, Claude 3.5 Sonnet, open-weight models), evaluate real GAIA (L1/L2), WebArena, and AgentBench (OS+DB) subsets on end-to-end task accuracy, and conduct statistical significance tests and correlated-failure sweeps.</p>
+
+  <h2>VIII. Conclusion</h2>
+  <p class="noindent">We presented RAGA, a formal and executable framework for autonomous runtime adaptation of multi-agent planning graphs. Combining composite telemetry probes, five atomic graph edit operations, and online DAG cycle-detection guards, RAGA achieves 100.0% acyclic safety, 0.46&nbsp;ms mean surgery overhead, and +76.0 to +92.7&nbsp;pp resilience gains over static pipelines at a fraction of the token cost of static redundancy.</p>
+
+  <h2>References</h2>
+  <div class="refs">
+    <p>[1] Q. Wu et al., “AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation,” <em>COLM</em>, 2024.</p>
+    <p>[2] K. Okumura and S. Tixeuil, “Fault-Tolerant Multi-Agent Path Finding,” in <em>Proc. AAAI</em>, 2023.</p>
+    <p>[3] G. Mialon et al., “GAIA: A Benchmark for General AI Assistants,” in <em>Proc. ICLR</em>, 2024.</p>
+    <p>[4] S. Zhou et al., “WebArena: A Realistic Web Environment for Building Autonomous Agents,” in <em>Proc. ICLR</em>, 2024.</p>
+    <p>[5] X. Liu et al., “AgentBench: Evaluating LLMs as Agents,” in <em>Proc. ICLR</em>, 2024.</p>
+    <p>[6] LangChain AI, “LangGraph: Stateful, Multi-Actor Applications with LLMs,” 2024.</p>
+    <p>[7] M. Zhuge et al., “GPTSwarm: Language Agents as Optimizable Graphs,” in <em>Proc. ICML</em>, pp. 62743–62767, 2024.</p>
+    <p>[8] Y. Li et al., “Graph of Agents: Optimizing Complex Reasoning via Agent Graphs,” <em>arXiv</em>, 2024.</p>
+    <p>[9] ResMAS, “Resilience Quantification of Multi-Agent Systems under Agent Errors,” <em>AAAI</em>, 2024.</p>
+    <p>[10] A. Li et al., “Agent-Oriented Planning in Multi-Agent Systems,” <em>arXiv:2410.02189</em>, 2024.</p>
+    <p>[11] D. Edge et al., “From Local to Global: A Graph RAG Approach,” <em>arXiv:2404.16130</em>, 2024.</p>
+    <p>[12] S. Yao et al., “ReAct: Synergizing Reasoning and Acting in Language Models,” in <em>Proc. ICLR</em>, 2023.</p>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Literature Survey
 ## Runtime Graph Adaptation for Resilient Multi-Agent System Planning
 
-**Author:** [Your Name]  
+**Author:** Priyanshu Parashar (`priyanshu.23mim10021@vitbhopal.ac.in`)  
 **Date:** October 2026  
 **Review Stage:** Review 1 (25% Progress)
 

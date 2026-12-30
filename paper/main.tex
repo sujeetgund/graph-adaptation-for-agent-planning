@@ -1,0 +1,308 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+
+\graphicspath{{./}{figures/}}
+
+\begin{document}
+
+\title{Runtime Graph Adaptation for Resilient Multi-Agent System Planning}
+
+\author{\IEEEauthorblockN{Priyanshu Parashar}
+\IEEEauthorblockA{\textit{School of Computing Science, Engineering} \\
+\textit{and Artificial Intelligence} \\
+\textit{VIT Bhopal University}, Bhopal, India \\
+priyanshu.23mim10021@vitbhopal.ac.in}
+\and
+\IEEEauthorblockN{[Supervisor Name]}
+\IEEEauthorblockA{\textit{School of Computing Science, Engineering} \\
+\textit{and Artificial Intelligence} \\
+\textit{VIT Bhopal University}, Bhopal, India \\
+{[supervisor.email]}@vitbhopal.ac.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Multi-agent systems (MAS) powered by large language models (LLMs) increasingly coordinate specialized agents over directed interaction graphs to solve long-horizon reasoning, web automation, and tool-use tasks. However, existing orchestration frameworks---including LangGraph, AutoGen, and GPTSwarm---rely on \emph{static} or offline-optimized topologies. Consequently, a single intermediate failure such as a tool timeout, schema violation, semantic hallucination, or context overflow triggers cascading collapse across the entire workflow. We present \textbf{RAGA (Runtime Adaptive Graph Architecture)}, a framework for autonomous, telemetry-driven structural adaptation of active agent collaboration graphs $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$. RAGA couples a lightweight non-intrusive telemetry probe layer (monitoring schema conformity, normalized latency with $2\sigma$ anomaly detection, tool execution success, semantic quality, and context utilization) with a policy-guided adaptation engine implementing five atomic graph edit operations: \emph{Node Substitution}, \emph{Edge Rerouting}, \emph{Subgraph Bypass}, \emph{Parallel Forking}, and \emph{Checkpoint Rollback}. Every mutation is gated by an online DAG cycle-detection invariant and a bounded recovery guard to prevent infinite adaptation loops. We implement the complete RAGA runtime in Python and evaluate it in Review~2 using a reproducible controlled synthetic fault-injection harness spanning three topologies modeled after GAIA, WebArena, and AgentBench across fault probabilities $P_{\text{fault}} \in \{0.0, 0.1, 0.2, 0.3, 0.5\}$. Across $15{,}000$ simulated task executions, RAGA preserves $100\%$ acyclic safety with $0.46\text{ ms}$ mean graph-surgery overhead, achieving $100.0\%$ Task Completion Rate (TCR) at $P_{\text{fault}}{=}0.2$ ($\Delta R {=} +76.0\text{ pp}$ over static execution) and $94.3\%$ TCR at $P_{\text{fault}}{=}0.5$ ($\Delta R {=} +92.7\text{ pp}$), while consuming $57.9\%$ fewer tokens than $3\times$ majority voting at $P_{\text{fault}}{=}0.2$. We also present ablation and threshold-sensitivity analyses and outline live LLM API evaluation on real benchmark splits for Review~3.
+\end{abstract}
+
+\begin{IEEEkeywords}
+multi-agent systems, runtime graph adaptation, fault tolerance, LLM planning, execution telemetry, directed acyclic graphs, self-healing workflows
+\end{IEEEkeywords}
+
+% =========================================================================
+\section{Introduction}
+Large language model (LLM)-based multi-agent systems (MAS) have rapidly emerged as the dominant paradigm for complex autonomous planning, software engineering, web navigation, and multi-modal tool orchestration~\cite{wu2023autogen,yao2023react,mialon2024gaia,zhou2024webarena,liu2024agentbench}. By decomposing long-horizon tasks across specialized roles---such as \emph{Planner}, \emph{Tool Caller}, \emph{Critic/Verifier}, and \emph{Synthesizer}---MAS frameworks outperform monolithic prompting on multi-step benchmarks. These multi-agent collaborations are naturally represented as directed graphs $\mathcal{G} = (V, E, P, S)$, where nodes denote agents, edges encode control and data handoffs, $P$ holds prompts and tool registries, and $S$ captures shared execution state.
+
+Despite rapid advances in agent capability, prevailing MAS orchestration frameworks exhibit \emph{structural rigidity}: the interaction topology $\mathcal{G}$ is fixed at design time or optimized offline prior to deployment~\cite{langchain2024langgraph,zhuge2024gptswarm}. In real-world execution environments, agent nodes frequently experience transient and persistent faults, including: (i) external API timeouts and crashes, (ii) malformed JSON or Pydantic schema violations during tool invocation, (iii) semantic drift and ungrounded hallucinations, and (iv) context-window exhaustion during deep multi-turn loops. When any critical node fails inside a static graph, the error propagates downstream or aborts the pipeline, wasting all prior computation and tokens.
+
+Existing mitigation strategies address only fragments of this problem. Manual conditional edges in LangGraph~\cite{langchain2024langgraph} require humans to hardcode every recovery branch. Offline topology optimization in GPTSwarm~\cite{zhuge2024gptswarm} improves expected performance before execution but cannot repair a failing node mid-flight. Global re-planning approaches such as Agent-Oriented Planning (AOP)~\cite{li2024aop} discard intermediate progress and re-decompose the task from scratch, incurring steep latency and token costs. Meanwhile, static majority-voting redundancy multiplies inference cost by $3\times$ across \emph{every} node, even when faults occur rarely.
+
+To close this gap, we introduce \textbf{RAGA (Runtime Adaptive Graph Architecture)}, a principled middleware framework that enables autonomous, in-flight structural healing of agent collaboration graphs. This paper documents our Review~2 (50\% milestone) progress, delivering both the formal framework and an end-to-end executable implementation evaluated under controlled synthetic fault injection. Our main contributions are:
+\begin{enumerate}
+    \item \textbf{Formal Runtime Adaptive Model:} We formalize evolving agent pipelines as Runtime Adaptive Agent Graphs $\mathcal{G}_t = (V_t, E_t, P_t, S_t)$ with explicit node criticality, backup pools, and DAG acyclicity invariants.
+    \item \textbf{Non-Intrusive Telemetry Probe Layer:} We design a lightweight composite health probe $\Phi(v_i)$ integrating schema conformity, normalized latency (with rolling $2\sigma$ anomaly detection), tool success rate, semantic quality scoring, and context-window monitoring, plus automatic fault categorization.
+    \item \textbf{Complete Graph Surgery Engine \& Safety Guard:} We implement five atomic edit operations---Node Substitution, Edge Rerouting, Subgraph Bypass, Parallel Forking, and Checkpoint Rollback---paired with a policy dispatcher, pre-commit cycle detection, and bounded recovery guarantees.
+    \item \textbf{Reproducible Evaluation Harness (Review~2):} We build a seeded benchmark harness modeling GAIA, WebArena, and AgentBench DAG topologies across five fault rates and four baselines, accompanied by ablation and threshold-sensitivity studies. All reported metrics are directly generated by our open implementation.
+\end{enumerate}
+
+% =========================================================================
+\section{Background and Related Work}
+\label{sec:related}
+
+Research related to resilient multi-agent planning spans three primary lines: graph-based MAS orchestration, fault-tolerant planning, and graph-augmented LLM agents. Table~\ref{tab:lit_comparison} contrasts representative works against RAGA across four critical runtime resilience dimensions.
+
+\begin{table*}[t]
+\centering
+\caption{Comparison of Existing Multi-Agent Frameworks and Resilience Methods Against RAGA}
+\label{tab:lit_comparison}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Framework / Work} & \textbf{Year} & \textbf{Graph Form} & \textbf{Auto Fault Trigger} & \textbf{Runtime Surgery} & \textbf{Rollback Safety} & \textbf{LLM Semantic Faults} \\ \midrule
+AutoGen~\cite{wu2023autogen} & 2024 & Implicit / Chat & No & No & No & Partial \\
+LangGraph~\cite{langchain2024langgraph} & 2024 & Static / Manual DAG & Manual & No & State Checkpoints & Partial \\
+GPTSwarm~\cite{zhuge2024gptswarm} & 2024 & Optimizable Graph & No (Offline) & No & No & Yes (Offline) \\
+Graph of Agents~\cite{li2024goa} & 2024 & Hierarchical Static & No & No & No & No \\
+ResMAS~\cite{resmas2024} & 2024 & Static Topology & Analysis Only & No & No & Simulated \\
+FT-MAPF~\cite{okumura2023fault} & 2023 & Geometric Grid & Crash Detection & Path Switching & N/A & No (Robotics) \\
+AOP~\cite{li2024aop} & 2024 & Plan-Execute & Task Failure & Global Replan & No & Yes \\
+GraphRAG~\cite{edge2024graphrag} & 2024 & Knowledge Graph & N/A & N/A & N/A & Retrieval Only \\ \midrule
+\textbf{RAGA (Proposed)} & \textbf{2026} & \textbf{Mutable $\mathcal{G}_t$} & \textbf{Yes (Telemetry)} & \textbf{Yes (5 Ops)} & \textbf{Yes (Stack + DAG)} & \textbf{Yes} \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Graph-Based Multi-Agent Orchestration}
+LangGraph~\cite{langchain2024langgraph} introduced stateful, cyclic graphs with conditional edges and checkpointing for LLM workflows; however, conditional routing logic must be explicitly authored in advance and does not autonomously synthesize structural repairs upon unseen runtime faults. GPTSwarm~\cite{zhuge2024gptswarm} frames multi-agent collaboration as optimizable computation graphs and uses reinforcement/prompt optimization to refine connectivity, yet optimization occurs \emph{offline} prior to task execution. AutoGen~\cite{wu2023autogen} enables flexible multi-agent conversations but lacks a formal mutable execution-graph representation with invariant checking. ResMAS~\cite{resmas2024} empirically examines how fixed topologies propagate agent errors, motivating resilience-aware design without providing live structural healing.
+
+\subsection{Fault-Tolerant Planning and Durable Execution}
+In multi-agent robotics, Okumura and Tixeuil~\cite{okumura2023fault} established deterministic switching rules for fault-tolerant multi-agent path finding (MAPF) when agents crash. While formally rigorous, grid-based MAPF switching does not generalize to semantic hallucinations, schema mismatches, or token-budget overflows in LLM agents. In LLM planning, ReAct~\cite{yao2023react} and AOP~\cite{li2024aop} recover through iterative re-prompting or full re-decomposition, which consumes substantial tokens when faults occur deep inside a pipeline. Durable execution engines save checkpoints for state rollback, yet typically lack fine-grained subgraph surgery (e.g., substituting a failing tool agent or bypassing a non-critical verifier).
+
+\subsection{Research Gap}
+No prior framework unifies (i) automated, multi-signal runtime telemetry probes tailored to LLM failure modes, (ii) a formal library of atomic graph edit operations spanning substitution, rerouting, bypass, redundancy forking, and rollback, and (iii) online cycle-freedom and bounded-recovery invariants executed with sub-millisecond overhead. RAGA directly addresses this gap.
+
+% =========================================================================
+\section{Formal Model of Runtime Adaptive Agent Graphs}
+\label{sec:formal}
+
+\textbf{Definition 1 (Runtime Adaptive Agent Graph).} At execution step $t \in \mathbb{N}$, a multi-agent planning workflow is defined as a mutable attributed directed graph:
+\begin{equation}
+\mathcal{G}_t = (V_t, E_t, P_t, S_t),
+\end{equation}
+where:
+\begin{itemize}
+    \item $V_t = \{v_1, \dots, v_n\}$ is the set of agent nodes. Each node $v_i$ carries attributes $(\text{role}_i, \text{model}_i, \text{tools}_i, \text{crit}_i, \text{active}_i, \kappa_i)$, where $\text{crit}_i \in \{0,1\}$ distinguishes critical reasoning steps from optional enrichment nodes, and $\kappa_i$ specifies expected output schema keys.
+    \item $E_t \subseteq V_t \times V_t$ is the set of directed control/data-flow edges, optionally annotated with routing conditions.
+    \item $P_t = \{p_i \mid v_i \in V_t\}$ stores agent prompt templates, model identifiers, and tool registry bindings.
+    \item $S_t = (\text{scratchpad}_t, \text{completed}_t, \text{failed}_t, \text{tokens}_t, \text{latency}_t)$ captures global shared execution state at step $t$.
+\end{itemize}
+
+\textbf{Definition 2 (Backup Pool).} A heterogeneous fallback pool $\mathcal{B} : \text{Role} \to \mathcal{P}(V_{\text{bak}})$ provides standby agent configurations indexed by role (e.g., alternative LLM providers or cached/fallback tool adapters) to mitigate correlated failures.
+
+\textbf{Definition 3 (Structural Safety Invariant).} A graph transition $\mathcal{G}_t \xrightarrow{\text{Op}} \mathcal{G}_{t+1}$ is \emph{admissible} if and only if: (1) $\mathcal{G}_{t+1}$ remains a directed acyclic graph (DAG), i.e., $\nexists$ directed cycle in $(V_{t+1}, E_{t+1})$, and (2) total applied edits per task satisfy $|\mathcal{H}_{\text{adapt}}| \le M_{\max}$, guaranteeing termination.
+
+% =========================================================================
+\section{The RAGA Framework}
+\label{sec:framework}
+
+Fig.~\ref{fig:arch} illustrates the closed-loop RAGA architecture. After each agent node $v_i$ executes, its output and runtime statistics pass through the Telemetry Probe Layer. Healthy outputs advance execution and push a verified snapshot onto the Checkpoint Stack. Unhealthy outputs raise a structured fault trigger to the Adaptation Engine, which selects and applies one of five atomic graph transformations, gated by the Safety \& Checkpoint Guard before committing $\mathcal{G}_{t+1}$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_architecture}
+\caption{Closed-loop architecture of the RAGA (Runtime Adaptive Graph Architecture) framework. Non-intrusive telemetry probes monitor each executed agent node in $\mathcal{G}_t$; when composite health falls below $\tau$, the Adaptation Engine synthesizes one of five atomic graph edits, which is verified by the DAG cycle-detection guard and checkpoint stack before committing $\mathcal{G}_{t+1}$.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Non-Intrusive Telemetry Probe Layer}
+For each executed node $v_i$, probe $\Phi(v_i)$ computes a normalized composite health score $\text{Health}(v_i) \in [0, 1]$:
+\begin{equation}
+\text{Health}(v_i) = w_1 \cdot \text{Conf}(v_i) + w_2 \cdot \big(1 - \hat{L}(v_i)\big) + w_3 \cdot \text{ToolSucc}(v_i),
+\end{equation}
+with default weights $w_1{=}0.40$, $w_2{=}0.30$, $w_3{=}0.30$:
+\begin{itemize}
+    \item \textbf{Schema Conformity ($\text{Conf}$):} Fraction of mandatory schema keys $\kappa_i$ present in structured JSON/dictionary output ($0.0$ for malformed non-dictionary payloads).
+    \item \textbf{Normalized Latency ($\hat{L}$):} $\hat{L}(v_i) = \min\!\big(1, \ell_i / T_{\text{budget}}\big)$. In addition, $\Phi$ maintains a rolling window of execution latencies per node to flag $2\sigma$ latency anomalies.
+    \item \textbf{Tool Success Rate ($\text{ToolSucc}$):} Ratio of clean tool calls to total invoked tools ($1.0$ if no tools are invoked).
+\end{itemize}
+If semantic verifier score $q_i < \tau_{\text{sem}}$ (default $0.50$), $\text{Health}(v_i)$ is multiplicatively attenuated by $q_i$; if context length exceeds $K_{\max}$ (default $8192$ tokens), it is attenuated by $0.4$. Hard crashes set $\text{Health}(v_i) = 0$. An adaptation event is triggered whenever $\text{Health}(v_i) < \tau$ (default $\tau = 0.65$), or upon crash, context overflow, or semantic drift. The probe classifies the dominant fault into one of: \texttt{crash\_timeout}, \texttt{schema\_violation}, \texttt{tool\_failure}, \texttt{semantic\_drift}, or \texttt{context\_overflow}.
+
+\subsection{Library of Atomic Graph Edit Operations}
+When a fault is flagged at node $v_f$, the Adaptation Engine supports five atomic transformations (each saving a pre-edit snapshot to the checkpoint stack):
+\begin{enumerate}
+    \item \textbf{Node Substitution} $\text{Op}_{\text{sub}}(v_f, v_{\text{alt}})$: Replaces $v_f$ with a standby node $v_{\text{alt}} \in \mathcal{B}[\text{role}(v_f)]$, re-attaching all incoming edges $(u, v_f)$ as $(u, v_{\text{alt}})$ and outgoing edges $(v_f, w)$ as $(v_{\text{alt}}, w)$.
+    \item \textbf{Edge Rerouting} $\text{Op}_{\text{reroute}}(u, v_f, w)$: Removes $(u, v_f)$ and $(v_f, w)$, wires $(u, w)$ directly, and deactivates $v_f$ if it retains no active outgoing path, preventing orphaned execution sinks.
+    \item \textbf{Subgraph Bypass} $\text{Op}_{\text{bypass}}(\mathcal{G}_{\text{sub}}, u, w)$: Deactivates and removes a non-critical faulty enrichment subgraph $\mathcal{G}_{\text{sub}}$ and bridges entry $u$ to exit $w$ (guarded by cycle check).
+    \item \textbf{Parallel Forking} $\text{Op}_{\text{fork}}(u, w, \{v_{f,1}, v_{f,2}\})$: Replaces a high-risk critical node with two redundant candidate agents wired in parallel from predecessor $u$ to successor $w$ for consensus/fallback resolution.
+    \item \textbf{Checkpoint Rollback} $\text{Op}_{\text{rollback}}(S_k)$: Pops the most recent verified consistent snapshot $\mathcal{G}_k$ ($k < t$) from the bounded checkpoint stack and restores both graph topology and execution state.
+\end{enumerate}
+
+\subsection{Policy Dispatcher and Execution Loop}
+Algorithm~\ref{alg:raga} summarizes the closed-loop runtime executor implemented in \texttt{src/raga/runtime.py}. The policy dispatcher maps fault diagnostics to operations as follows: (i) \texttt{context\_overflow} triggers Checkpoint Rollback on first occurrence; (ii) \texttt{semantic\_drift} triggers Subgraph Bypass on non-critical nodes or Parallel Forking on critical nodes; (iii) \texttt{tool\_failure}, \texttt{schema\_violation}, and \texttt{crash\_timeout} trigger Node Substitution whenever a role-compatible backup exists; (iv) remaining non-critical faults fall back to Edge Rerouting; and (v) exhausted alternatives fall back to Checkpoint Rollback up to a bounded retry limit.
+
+\begin{algorithm}[t]
+\caption{RAGA Closed-Loop Runtime Execution}
+\label{alg:raga}
+\begin{algorithmic}[1]
+\REQUIRE Initial graph $\mathcal{G}_0$, backup pool $\mathcal{B}$, threshold $\tau$, edit budget $M_{\max}$
+\STATE $\text{Stack.push}(\text{clone}(\mathcal{G}_0))$; $E_{\text{done}} \leftarrow \emptyset$; $m \leftarrow 0$
+\WHILE{steps $< S_{\max}$}
+    \STATE $\text{order} \leftarrow \text{TopologicalSort}(\mathcal{G}_t.\text{active})$
+    \STATE $Q \leftarrow [v \in \text{order} \mid v \notin E_{\text{done}}]$
+    \IF{$Q = \emptyset$} \RETURN \textsc{Success} \ENDIF
+    \STATE $v_i \leftarrow Q[0]$; $o_i \leftarrow \text{Execute}(v_i, \mathcal{G}_t)$
+    \STATE $r_i \leftarrow \Phi(v_i, o_i)$ \COMMENT{Compute Health \& fault class}
+    \IF{$r_i.\text{is\_healthy}$}
+        \STATE $E_{\text{done}} \leftarrow E_{\text{done}} \cup \{v_i\}$; $\text{Stack.push}(\text{clone}(\mathcal{G}_t))$
+    \ELSE
+        \IF{$m \ge M_{\max}$} \RETURN \textsc{Failure} \ENDIF
+        \STATE $\mathcal{G}_{\text{cand}}, \text{op} \leftarrow \text{Dispatch}(\mathcal{G}_t, r_i, \mathcal{B})$
+        \IF{$\text{op} = \text{None}$} \RETURN \textsc{Failure} \ENDIF
+        \IF{$\text{IsAcyclic}(\mathcal{G}_{\text{cand}})$}
+            \STATE $\mathcal{G}_{t+1} \leftarrow \mathcal{G}_{\text{cand}}$; $m \leftarrow m + 1$
+        \ELSE
+            \STATE $\mathcal{G}_{t+1} \leftarrow \text{Stack.peek}()$ \COMMENT{Reject cyclic edit}
+        \ENDIF
+        \IF{$\text{op} = \text{Rollback}$} $E_{\text{done}} \leftarrow \mathcal{G}_{t+1}.\text{completed}$ \ENDIF
+    \ENDIF
+\ENDWHILE
+\RETURN \textsc{Failure}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Safety and Complexity Properties}
+\textbf{Proposition 1 (Acyclic Convergence).} Every committed topology $\mathcal{G}_{t+1}$ produced by Algorithm~\ref{alg:raga} is strictly acyclic, provided $\mathcal{G}_0$ is acyclic. \emph{Sketch:} Before any mutation is committed, $\text{IsAcyclic}(\mathcal{G}_{\text{cand}})$ runs in $O(|V|+|E|)$ time via Kahn's topological sort / DFS in NetworkX; any cyclic candidate is deterministically reverted to the last acyclic snapshot.
+
+\textbf{Proposition 2 (Bounded Adaptation Delay).} Under edit budget $M_{\max}$ and maximum step bound $S_{\max}$, graph adaptation executes in at most $O(M_{\max} \cdot (|V| + |E|))$ graph-manipulation time without global LLM re-prompting, guaranteeing termination even under persistent faults.
+
+% =========================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+Consistent with the Review~2 (50\% milestone) scope, we evaluate our working RAGA implementation using a \textbf{controlled synthetic topology simulation harness} (\texttt{src/experiments/}). This isolates and verifies the correctness of the telemetry probes, adaptation engine, safety invariants, and policy tradeoffs prior to live LLM API benchmark runs scheduled for Review~3.
+
+\subsection{Benchmark Topologies}
+We construct three representative DAG topologies reflecting the task structures in our evaluation plan:
+\begin{itemize}
+    \item \textbf{GAIA (L1/L2) Topology (6 nodes):} \emph{Planner} $\to$ \emph{WebSearch} $\to$ \emph{DocumentParser} $\to$ \emph{FactVerifier} (non-critical) $\to$ \emph{CodeCalc} $\to$ \emph{Synthesizer}.
+    \item \textbf{WebArena Topology (7 nodes):} \emph{GoalDecomposer} $\to$ \emph{DOMObserver} $\to$ \emph{ActionPlanner} $\to$ \emph{BrowserExecutor} $\to$ \emph{StateChecker} (non-critical) $\to$ \emph{AuditLogger} (non-critical) $\to$ \emph{FinalValidator}.
+    \item \textbf{AgentBench (OS+DB) Topology (5 nodes):} \emph{TaskRouter} $\to$ \emph{ShellAgent} $\to$ \emph{SQLQueryAgent} $\to$ \emph{OutputCritic} (non-critical) $\to$ \emph{ResultFormatter}.
+\end{itemize}
+Each topology is paired with a role-indexed backup pool containing two heterogeneous fallback nodes per role.
+
+\subsection{Controlled Fault Injection Protocol}
+Our deterministic seeded \texttt{FaultInjector} injects node-level faults with probability $P_{\text{fault}} \in \{0.0, 0.1, 0.2, 0.3, 0.5\}$ sampled from four categories matching realistic MAS failure distributions: \emph{Schema Violation} (30\%), \emph{Crash / Timeout} (25\%), \emph{Semantic Drift} (25\%), and \emph{Context Overflow} (20\%). Backup/alternative model nodes model heterogeneous diversity with a reduced correlated fault factor ($0.45\times$).
+
+\subsection{Baselines and Metrics}
+We compare RAGA against four baselines across $200$ tasks per cell ($3 \times 5 \times 5 \times 200 = 15{,}000$ total executions):
+\begin{enumerate}
+    \item \textbf{Static Pipeline:} Fixed DAG; aborts immediately upon first failed health check.
+    \item \textbf{ResMAS (Heuristic):} Hardens only the single highest-latency bottleneck node with one static retry slot; no runtime restructuring elsewhere.
+    \item \textbf{Global Replanner (AOP-style):} Discards progress and restarts the full pipeline from scratch upon failure (up to $2$ restarts, $900$ re-planning tokens per restart).
+    \item \textbf{Majority Vote (3x):} Executes $3$ parallel copies of every node and succeeds if $\ge 2$ copies are healthy.
+\end{enumerate}
+
+We report all six metrics defined in our evaluation plan: \textbf{Task Completion Rate (TCR, \%)}, \textbf{Resilience Gain ($\Delta R = \text{TCR}_{\text{RAGA}} - \text{TCR}_{\text{Static}}$)}, \textbf{Mean Recovery Time (MRT, s)}, \textbf{Adaptation Overhead (AO, \% latency above ideal)}, \textbf{Token Cost Efficiency (TCE, adaptation tokens / full-restart tokens)}, and \textbf{Graph Stability Score (GSS, fraction of adaptations without secondary cascading failure)}.
+
+% =========================================================================
+\section{Results and Analysis}
+\label{sec:results}
+
+\subsection{Task Completion Rate and Resilience Gain}
+Fig.~\ref{fig:tcr} plots TCR across all three topologies and fault probabilities. Table~\ref{tab:main_results} summarizes mean metrics across topologies at $P_{\text{fault}} \in \{0.2, 0.3, 0.5\}$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_tcr_vs_fault_rate}
+\caption{Task Completion Rate (TCR, \%) versus fault probability $P_{\text{fault}}$ across three synthetic DAG topologies modeled on GAIA (L1/L2), WebArena, and AgentBench (OS+DB). Static pipelines collapse exponentially with graph depth and fault rate, whereas RAGA sustains $>93\%$ TCR even at $P_{\text{fault}}{=}50\%$.}
+\label{fig:tcr}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{Mean Performance Across GAIA, WebArena, and AgentBench Topologies ($N=200$ tasks/cell; $600$ tasks per row)}
+\label{tab:main_results}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+\textbf{$P_{\text{fault}}$} & \textbf{Strategy} & \textbf{TCR (\%)} & \textbf{$\Delta R$ (pp)} & \textbf{MRT (s)} & \textbf{AO (\%)} & \textbf{Mean Tokens} & \textbf{TCE} & \textbf{GSS} \\ \midrule
+\multirow{5}{*}{0.2}
+ & Static & 24.00 & +0.00 & 0.00 & 1.59 & 3,331 & 0.000 & 1.000 \\
+ & ResMAS (Heuristic) & 32.17 & +8.17 & 6.25 & 17.81 & 3,525 & 0.055 & 0.886 \\
+ & Global Replanner & 61.67 & +37.67 & 8.20 & 106.04 & 5,562 & 0.991 & 1.000 \\
+ & Majority Vote (3x) & 76.50 & +52.50 & 0.00 & 101.09 & 10,047 & 2.025 & 1.000 \\
+ & \textbf{RAGA (Ours)} & \textbf{100.00} & \textbf{+76.00} & \textbf{5.89} & 92.05 & \textbf{4,235} & \textbf{0.239} & 0.890 \\ \midrule
+\multirow{5}{*}{0.3}
+ & Static & 14.33 & +0.00 & 0.00 & 1.16 & 3,311 & 0.000 & 1.000 \\
+ & ResMAS (Heuristic) & 19.50 & +5.17 & 6.26 & 20.50 & 3,502 & 0.058 & 0.847 \\
+ & Global Replanner & 34.50 & +20.17 & 8.21 & 96.33 & 5,458 & 0.966 & 1.000 \\
+ & Majority Vote (3x) & 59.17 & +44.83 & 0.00 & 130.55 & 10,066 & 2.027 & 1.000 \\
+ & \textbf{RAGA (Ours)} & \textbf{99.67} & \textbf{+85.33} & \textbf{5.95} & 135.84 & \textbf{4,736} & \textbf{0.371} & 0.834 \\ \midrule
+\multirow{5}{*}{0.5}
+ & Static & 1.67 & +0.00 & 0.00 & 0.99 & 2,452 & 0.000 & 1.000 \\
+ & ResMAS (Heuristic) & 3.33 & +1.67 & 6.72 & 43.05 & 4,009 & 0.135 & 0.585 \\
+ & Global Replanner & 5.33 & +3.67 & 8.27 & 144.46 & 5,676 & 1.281 & 1.000 \\
+ & Majority Vote (3x) & 21.17 & +19.50 & 0.00 & 186.10 & 10,114 & 2.032 & 1.000 \\
+ & \textbf{RAGA (Ours)} & \textbf{94.33} & \textbf{+92.67} & \textbf{7.03} & 268.35 & \textbf{5,979} & \textbf{0.704} & 0.712 \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+Under fault-free conditions ($P_{\text{fault}}{=}0.0$), all strategies achieve $100.0\%$ TCR, and RAGA incurs zero extra tokens with only $0.020$--$0.028\text{ ms}$ of probe overhead. As $P_{\text{fault}}$ rises, static pipelines decay multiplicatively as $(1 - P_{\text{fault}})^{|V|}$, collapsing to $24.0\%$ at $P_{\text{fault}}{=}0.2$ and $1.67\%$ at $P_{\text{fault}}{=}0.5$. Hardening a single bottleneck node (ResMAS) yields only marginal relief ($\Delta R {=} +8.17\text{ pp}$ at $P_{\text{fault}}{=}0.2$), because unhardened nodes still trigger cascading aborts. Global Replanner degrades sharply on deeper graphs (WebArena: $25.5\%$ at $P_{\text{fault}}{=}0.3$, $1.0\%$ at $P_{\text{fault}}{=}0.5$) since full restarts re-expose already-completed nodes to failure. In contrast, RAGA isolates failures locally and preserves $100.0\%$ TCR at $P_{\text{fault}}{=}0.2$, $99.67\%$ at $P_{\text{fault}}{=}0.3$, and $94.33\%$ at $P_{\text{fault}}{=}0.5$ ($\Delta R {=} +92.67\text{ pp}$). Across all $15{,}000$ runs, RAGA preserved the DAG acyclicity invariant in $100.0\%$ of executions.
+
+\subsection{Token Efficiency, Recovery Time, and Overhead}
+Fig.~\ref{fig:cost} compares token consumption and Mean Recovery Time (MRT). At $P_{\text{fault}}{=}0.2$, RAGA requires $4{,}235$ mean tokens per completed task---$57.9\%$ fewer than Majority Vote ($10{,}047$ tokens) and $23.9\%$ fewer than Global Replanner ($5{,}562$ tokens). Its Token Cost Efficiency ($\text{TCE} = 0.239$) indicates that localized graph surgery consumes less than one quarter of a full-pipeline restart. Moreover, RAGA's wall-clock graph-surgery and telemetry probe overhead averages just \textbf{0.46 ms} per task (range $0.02$--$1.40\text{ ms}$), which is three orders of magnitude smaller than typical LLM API latency. As expected, latency AO rises under extreme fault rates ($P_{\text{fault}}{=}0.5$: $268.35\%$) because completed tasks must absorb the simulated timeouts of multiple failing nodes prior to recovery.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig3_cost_and_overhead}
+\caption{(a) Mean total tokens per completed task versus fault probability. (b) Mean Recovery Time (MRT) for recovery-capable strategies; RAGA recovers faster than full-pipeline restarts across $P_{\text{fault}} \in [0.1, 0.3]$.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{Ablation Study and Operation Breakdown}
+Fig.~\ref{fig:ablation}(a) evaluates removing each individual edit operation on the GAIA topology at $P_{\text{fault}}{=}0.3$ ($N{=}300$). Removing \emph{Node Substitution} produces the largest degradation: TCR drops by $19.7\text{ pp}$ ($99.67\% \to 80.00\%$) and Graph Stability Score falls from $0.824$ to $0.704$. Removing \emph{Checkpoint Rollback} drops TCR by $2.67\text{ pp}$ ($99.67\% \to 97.00\%$). Removing \emph{Edge Rerouting}, \emph{Subgraph Bypass}, or \emph{Parallel Fork} individually maintains $99.67\%$ TCR because the policy dispatcher seamlessly falls back to substitution/rollback; notably, disabling \emph{Parallel Fork} lowers mean tokens slightly ($4{,}937 \to 4{,}731$) and AO ($140.0\% \to 127.3\%$) in simulation because parallel candidate execution incurs extra token cost. Fig.~\ref{fig:ablation}(b) reports the empirical invocation counts across the main benchmark suite: Node Substitution ($3{,}097$), Checkpoint Rollback ($1{,}021$), Parallel Fork ($658$), Subgraph Bypass ($225$), and Edge Rerouting ($17$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig4_ablation_and_ops}
+\caption{(a) Ablation study on GAIA ($P_{\text{fault}}=0.3$, $N=300$) isolating each graph edit operation. (b) Total invocation frequency of the five operations across all RAGA main benchmark runs.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Sensitivity to Health Threshold $\tau$}
+Fig.~\ref{fig:sensitivity} sweeps $\tau \in [0.40, 0.90]$ on WebArena at $P_{\text{fault}}{=}0.2$. TCR remains $100.0\%$ across all tested values because hard faults (crashes, overflows, and severe drift) score well below $0.40$. Increasing $\tau$ from $0.40$ to $0.65$ catches partial schema violations earlier, lowering MRT ($6.35\text{ s} \to 5.30\text{ s}$) while modestly increasing AO ($65.7\% \to 74.0\%$) and TCE ($0.157 \to 0.231$). Above $\tau{=}0.65$, metrics plateau for the simulated fault distribution, validating $\tau{=}0.65$ as a balanced default.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.96\columnwidth]{fig5_threshold_sensitivity}
+\caption{Sensitivity of TCR (\%) and Adaptation Overhead (AO, \%) to the telemetry health threshold $\tau$ on WebArena ($P_{\text{fault}}=0.2$).}
+\label{fig:sensitivity}
+\end{figure}
+
+% =========================================================================
+\section{Discussion, Limitations, and Review 3 Roadmap}
+\label{sec:discussion}
+
+\textbf{Simulation Fidelity vs.\ Live LLM Execution.} A key limitation of this Review~2 milestone is that evaluation uses controlled synthetic node execution rather than live LLM API calls. While synthetic injection accurately validates graph invariants, telemetry classification, overhead bounds, and policy routing, live LLM evaluations introduce semantic coupling across steps (e.g., whether bypassing a non-critical \emph{FactVerifier} lowers final answer accuracy rather than merely preserving workflow completion). In addition, backup model independence in reality may be lower than our $0.45\times$ correlated fault factor when failures stem from shared upstream infrastructure or ambiguous task prompts.
+
+\textbf{Scope Boundaries.} Consistent with our problem formulation, RAGA targets non-malicious runtime faults (timeouts, schema divergence, semantic drift, and context limits) rather than adversarial or Byzantine agents. Extending the telemetry probe to detect prompt injection or malicious collusion remains future work.
+
+\textbf{Review 3 Plan (Weeks 10--14).} For Review~3, we will: (1) integrate RAGA as a drop-in adapter over LangGraph using live LLM APIs (GPT-4o-mini, Claude 3.5 Sonnet, and open-weight models); (2) evaluate on real task subsets from GAIA (Level~1 \& Level~2), WebArena, and AgentBench (OS+DB) with end-to-end task-accuracy scoring; and (3) perform statistical significance testing, correlated-failure sweeps, and cost-accuracy Pareto analysis.
+
+% =========================================================================
+\section{Conclusion}
+We presented \textbf{RAGA (Runtime Adaptive Graph Architecture)}, a framework addressing the structural rigidity of static LLM multi-agent planning graphs. By integrating a lightweight composite telemetry probe layer with five formal atomic graph edit operations, a policy dispatcher, and online DAG cycle-detection guards, RAGA achieves autonomous, low-overhead runtime recovery without global pipeline restarts. Our Review~2 implementation and controlled synthetic benchmark suite demonstrate $100.0\%$ acyclic safety preservation, sub-millisecond graph-surgery overhead ($0.46\text{ ms}$), and dramatic resilience gains ($\Delta R {=} +76.0\text{ pp}$ at $P_{\text{fault}}{=}0.2$ and $+92.7\text{ pp}$ at $P_{\text{fault}}{=}0.5$) at a fraction of the token cost of static redundancy. Future work in Review~3 will validate these findings on live multi-agent benchmarks with real LLM inference and end-to-end accuracy metrics.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

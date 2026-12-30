@@ -2,9 +2,9 @@
 
 ## Research Paper Project
 
-**Author:** [Your Name]  
+**Author:** Priyanshu Parashar (`priyanshu.23mim10021@vitbhopal.ac.in`)  
 **Supervisor:** [Supervisor Name]  
-**Institution:** [Your Institution]  
+**Institution:** School of Computing Science, Engineering and Artificial Intelligence, VIT Bhopal University  
 **Target Venue:** ICML / NeurIPS / AAMAS / IEEE Access / AAAI 2027
 
 ---
@@ -47,9 +47,9 @@ graph-adaptation-for-agent-planning/
 
 | Review Milestone | Scope & Deliverables | Target Timeline | Progress |
 |---|---|---|:---:|
-| **Review 1 (25%)** | Problem definition, Literature Survey (10+ papers), Research Gap, Formal Objectives, Evaluation Plan | Weeks 1 – 4 | **Ready (100%)** |
-| **Review 2 (50%)** | Core RAGA implementation (`graph.py`, `telemetry.py`, `adaptation_engine.py`, `checkpoint.py`) + Initial mock pipeline tests | Weeks 5 – 9 | Planned |
-| **Review 3 (75%)** | Benchmark integration (GAIA & AgentBench subsets), fault injection experiments, baseline comparisons, ablation studies | Weeks 10 – 14 | Planned |
+| **Review 1 (25%)** | Problem definition, Literature Survey (10+ papers), Research Gap, Formal Objectives, Evaluation Plan | Weeks 1 – 4 | **Complete (100%)** |
+| **Review 2 (50%)** | Core RAGA implementation (`src/raga/`), end-to-end runtime, controlled fault-injection harness (`src/experiments/`), unit tests, figures & IEEE paper draft (`paper/main.tex`, `paper/RAGA_Review2_Draft.pdf`) | Weeks 5 – 9 | **Complete (100%)** |
+| **Review 3 (75%)** | Live LLM API integration (LangGraph), real GAIA/WebArena/AgentBench subsets, end-to-end accuracy & significance tests | Weeks 10 – 14 | Planned |
 | **Review 4 / Final (100%)** | Full paper manuscript (LaTeX), experimental analysis, artifact release, presentation & submission | Weeks 15 – 18 | Planned |
 
 ---
